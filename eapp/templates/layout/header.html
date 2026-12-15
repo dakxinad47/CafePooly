@@ -1,0 +1,58 @@
+<nav class="navbar navbar-expand-sm bg-brand navbar-dark">
+    <div class="container-fluid">
+
+        <a class="navbar-brand" href="#">
+            <h1>CAFE POOLY</h1>
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#collapsibleNavbar">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="collapsibleNavbar">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="/">Trang Chủ</a>
+                </li>
+
+                {% for c in categories %}
+                <li class="nav-item">
+                    <a class="nav-link" href="/?category_id={{ c.id }}">{{ c.name }}</a>
+                </li>
+                {% endfor %}
+
+                <li class="nav-item">
+                    <a class="nav-link" href="/food">Món Ăn</a>
+                </li>
+
+                {% if current_user.is_authenticated %}
+                <li class="nav-item">
+                    <a class="nav-link text-success" href="/">
+                        <img src="{{ current_user.avatar }}" width="30" class="rounded-circle"/>
+                        Chào {{ current_user.name }}
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/logout">&#128005;Đăng Xuất</a>
+                </li>
+                {% else %}
+                <li class="nav-item">
+                    <a class="nav-link" href="/login?next=/">&#129429;Đăng Nhập</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/register">&#128005;Đăng Ký</a>
+                </li>
+                {% endif %}
+
+                <li class="nav-item">
+                    <a class="nav-link text-danger" href="/cart">&#x1F6D2;<span class="badge cart-counter">{{ carts.total_quantity }}</span>
+                </li>
+            </ul>
+
+            <form class="d-flex" method="get" action="/">
+                <input class="form-control me-2" type="text" placeholder="Tìm Kiếm Sản Phẩm..." name="kw"/>
+                <button class="btn btn-primary" type="submit">Search</button>
+            </form>
+        </div>
+    </div>
+</nav>

@@ -1,0 +1,33 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+{% if dishes %}
+<div class="row">
+    {% for d in dishes %}
+    <div class="col-md-3 col-6 p-2">
+        <div class="card">
+            <img class="card-img-top" src="{{ d.image }}" alt="{{ d.name }}">
+            <div class="card-body">
+                <h4 class="card-title">{{ d.name }}</h4>
+                <p class="card-text">{{ "{:,.0f}".format(d.price) }} VNĐ</p>
+                <a href="#" class="btn btn-primary">Xem Chi Tiết</a>
+                <button class="btn btn-warning" onclick="addToCart({{ d.id }}, '{{ d.name }}', {{ d.price }})">Đặt Hàng</button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="alert alert-warning mt-2">Không có sản phẩm nào</p>
+{% endif %}
+
+<ul class="pagination mt-2">
+    {% for i in range(1, pages+1) %}
+    <li class="page-item">
+        <a class="page-link" href="{{ url_for(endpoint, page=i, kw=kw, category_id=category_id) }}">{{ i }}</a>
+    </li>
+    {% endfor %}
+</ul>
+{% endblock %}
