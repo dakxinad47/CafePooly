@@ -56,6 +56,7 @@ class Staff(BaseModel, UserMixin, User):
     username = Column(String(50), nullable=False, unique=True)
     name = Column(String(100), nullable=False)
     password = Column(String(100), nullable=False)
+    avatar = Column(String(500), default="https://res.cloudinary.com/zezjptui/image/upload/v1796902307/main-sample.png")
     role = Column(Enum(Role), nullable=False, default=Role.SERVICE_STAFF)
 
     offline_invoices = relationship("OfflineInvoice", backref="staff", lazy=True)

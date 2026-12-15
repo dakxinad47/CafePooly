@@ -5,6 +5,12 @@
 {% block content %}
 <h1 class="text-center text-success">Đăng Nhập Người Dùng</h1>
 
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for category, msg in messages %}
+<div class="alert alert-{{ category }}">{{ msg }}</div>
+{% endfor %}
+{% endwith %}
+
 <form method="post" action="">
     <div class="form-floating mb-3 mt-3">
         <input type="text" class="form-control" id="username" placeholder="Nhập tên người dùng" name="username">

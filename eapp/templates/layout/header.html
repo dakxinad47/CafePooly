@@ -1,8 +1,8 @@
 <nav class="navbar navbar-expand-sm bg-brand navbar-dark">
     <div class="container-fluid">
 
-        <a class="navbar-brand" href="#">
-            <h1>CAFE POOLY</h1>
+        <a class="navbar-brand" href="/">
+            <h2 class="nav-link">CAFE POOLY</h2>
         </a>
 
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#collapsibleNavbar">
@@ -11,29 +11,26 @@
 
         <div class="collapse navbar-collapse" id="collapsibleNavbar">
             <ul class="navbar-nav me-auto">
-                <li class="nav-item">
-                    <a class="nav-link" href="/">Trang Chủ</a>
-                </li>
 
                 {% for c in categories %}
                 <li class="nav-item">
-                    <a class="nav-link" href="/?category_id={{ c.id }}">{{ c.name }}</a>
+                    <a class="nav-link" href="/?drink_category_id={{ c.id }}">{{ c.name }}</a>
                 </li>
                 {% endfor %}
 
                 <li class="nav-item">
-                    <a class="nav-link" href="/food">Món Ăn</a>
+                    <a class="nav-link" href="/?food">Món Ăn</a>
                 </li>
 
                 {% if current_user.is_authenticated %}
                 <li class="nav-item">
-                    <a class="nav-link text-success" href="/">
+                    <a class="nav-link text-warning" href="/">
                         <img src="{{ current_user.avatar }}" width="30" class="rounded-circle"/>
                         Chào {{ current_user.name }}
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="/logout">&#128005;Đăng Xuất</a>
+                    <a class="nav-link text-danger" href="/logout">&#128005;Đăng Xuất</a>
                 </li>
                 {% else %}
                 <li class="nav-item">
@@ -45,7 +42,7 @@
                 {% endif %}
 
                 <li class="nav-item">
-                    <a class="nav-link text-danger" href="/cart">&#x1F6D2;<span class="badge cart-counter">{{ carts.total_quantity }}</span>
+                    <a class="nav-link text-danger" href="/cart">&#x1F6D2;<span class="badge cart-counter">{{ carts.total_quantity }}</span> </a>
                 </li>
             </ul>
 
