@@ -1,5 +1,5 @@
 from datetime import date
-from sqlalchemy import Column, ForeignKey, Integer, Float, String, Boolean, Enum, Date, true
+from sqlalchemy import Column, ForeignKey, Integer, Float, String, Boolean, Enum, Date
 from enum import Enum as PyEnum, IntEnum
 from sqlalchemy.orm import relationship
 from flask_login import UserMixin
@@ -130,9 +130,19 @@ class Customer(BaseModel, UserMixin, User):
 
 def get_user_by_id(user_id):
     """Gọi hàm này trong @login.user_loader."""
-    loai, ma = user_id.split(':')
-    model = Staff if loai == 'staff' else Customer
-    return db.session.get(model, int(ma))
+    if not user_id or ':' not in user_id:
+        return None
+    loai, ma = user_id.split(':', 1)
+    if loai == 'staff':
+        model = Staff
+    elif loai == 'customer':
+        model = Customer
+    else:
+        return None
+    try:
+        return db.session.get(model, int(ma))
+    except (TypeError, ValueError):
+        return None
 
 
 # ==================== POLICY ====================
@@ -141,7 +151,7 @@ class Policy(BaseModel):
     __tablename__ = 'policy'
 
     service_fee = Column(Float, default=0)
-    max_quantity = Column(Integer, default=100)
+    max_quantity = Column(Integer, default=10)
 
     def __str__(self):
         return f"Policy#{self.id}"
@@ -268,8 +278,8 @@ class Invoice(BaseModel):
         'polymorphic_identity': None,  # Invoice là lớp trừu tượng, chỉ Offline/Online được tạo thực tế
     }
 
-    def tinh_tong_tien(self):
-        self.total = sum(ct.total for ct in self.invoice_details)
+    def tinh_tong_tien(self, service_fee=0):
+        self.total = sum(ct.total for ct in self.invoice_details) + (service_fee or 0)
         return self.total
 
     def __str__(self):

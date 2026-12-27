@@ -24,11 +24,22 @@
 
                 {% if current_user.is_authenticated %}
                 <li class="nav-item">
-                    <a class="nav-link text-warning" href="/">
+                    <a class="nav-link text-warning" href="{{ home_url(current_user) }}">
+                        {% if current_user.avatar is defined and current_user.avatar %}
                         <img src="{{ current_user.avatar }}" width="30" class="rounded-circle"/>
+                        {% endif %}
                         Chào {{ current_user.name }}
                     </a>
                 </li>
+                {% if current_user.role is defined %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ home_url(current_user) }}">Trang làm việc</a>
+                </li>
+                {% else %}
+                <li class="nav-item">
+                    <a class="nav-link" href="/my-orders">Đơn của tôi</a>
+                </li>
+                {% endif %}
                 <li class="nav-item">
                     <a class="nav-link text-danger" href="/logout">&#128005;Đăng Xuất</a>
                 </li>
@@ -46,8 +57,8 @@
                 </li>
             </ul>
 
-            <form class="d-flex" method="get" action="/">
-                <input class="form-control me-2" type="text" placeholder="Tìm Kiếm Sản Phẩm..." name="kw"/>
+            <form class="d-flex" method="get" action="{{ '/food' if request.endpoint == 'food' else '/' }}">
+                <input class="form-control me-2" type="text" placeholder="Tìm Kiếm Sản Phẩm..." name="kw" value="{{ request.args.get('kw', '') }}"/>
                 <button class="btn btn-primary" type="submit">Search</button>
             </form>
         </div>

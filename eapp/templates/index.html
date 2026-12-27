@@ -14,7 +14,7 @@
                 <p class="card-text">{{ "{:,.0f}".format(d.price) }} VNĐ</p>
                 <div class="mt-auto">
                     <a href="#" class="btn btn-primary">Xem Chi Tiết</a>
-                    <button class="btn btn-warning" onclick="addToCart({{ d.id }}, '{{ d.name }}', {{ d.price }})">Đặt Hàng</button>
+                    <button class="btn btn-warning" onclick="addToCart({{ d.id }})">Đặt Hàng</button>
                 </div>
             </div>
         </div>

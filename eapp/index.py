@@ -1,14 +1,23 @@
 import math
 from eapp import app, dao, login, admin, utils
+from eapp.blueprints.service import service_bp
+from eapp.blueprints.cashier import cashier_bp
+from eapp.decorators import home_url
 from eapp.models import get_user_by_id, Customer
-from flask import render_template, request, redirect, flash, session
+from flask import render_template, request, redirect, flash, session, url_for
 from flask_login import login_user, logout_user, current_user
+
+app.register_blueprint(service_bp)
+app.register_blueprint(cashier_bp)
 
 
 def show_dishes(title, dish_type=None):
     kw = request.args.get('kw')
     cate_id = request.args.get('drink_category_id') if dish_type != 'food' else None
-    page = int(request.args.get('page', 1))
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+    except (TypeError, ValueError):
+        page = 1
 
     dishes = dao.load_dish(kw=kw, cate_id=cate_id, page=page, dish_type=dish_type)
     pages = math.ceil(dao.count_dish(kw=kw, cate_id=cate_id, dish_type=dish_type)
@@ -46,12 +55,12 @@ def login_process():
 
     login_user(user=user)
 
-    next= request.args.get('next')
+    next_url = request.args.get('next')
     # chỉ cho chuyển hướng trong site, tránh nhảy sang web lạ
-    if next and next.startswith('/') and not next.startswith('//'):
-        return redirect(next)
+    if next_url and next_url.startswith('/') and not next_url.startswith('//'):
+        return redirect(next_url)
 
-    return redirect('/')
+    return redirect(home_url(user))
 
 
 @app.route('/register')
@@ -100,18 +109,20 @@ def add_to_cart():
         cart = {}
 
     # tên và giá lấy từ DB, không nhận từ trình duyệt
-    dish = dao.get_dish_by_id(request.json.get('id'))
+    data = request.get_json(silent=True) or {}
+    dish = dao.get_dish_by_id(data.get('id'))
     if not dish or not dish.available:
-        return {'status': 404, 'err_msg': 'Món này hiện không có sẵn!'}
+        return {'status': 404, 'err_msg': 'Món này hiện không có sẵn!'}, 404
 
-    id = str(dish.id)
-    quantity = cart[id]['quantity'] + 1 if id in cart else 1
+    dish_key = str(dish.id)
+    quantity = cart[dish_key]['quantity'] + 1 if dish_key in cart else 1
+    current_total = sum(c['quantity'] for c in cart.values())
 
     max_quantity = dao.get_max_quantity()
-    if quantity > max_quantity:
-        return {'status': 400, 'err_msg': f'Mỗi món tối đa {max_quantity} phần!'}
+    if current_total + 1 > max_quantity:
+        return {'status': 400, 'err_msg': f'Tổng số món mỗi đơn tối đa {max_quantity} phần!'}, 400
 
-    cart[id] = {
+    cart[dish_key] = {
         'id': dish.id,
         'name': dish.name,
         'price': dish.price,
@@ -128,14 +139,21 @@ def update_cart(dish_id):
     cart = session.get('cart')
 
     if cart and dish_id in cart:
+        data = request.get_json(silent=True) or {}
         try:
-            quantity = int(request.json.get('quantity'))
+            quantity = int(data.get('quantity'))
         except (TypeError, ValueError):
-            return {'status': 400, 'err_msg': 'Số lượng không hợp lệ!'}
+            return {'status': 400, 'err_msg': 'Số lượng không hợp lệ!'}, 400
 
+        other_total = sum(c['quantity'] for k, c in cart.items() if k != dish_id)
         max_quantity = dao.get_max_quantity()
-        if quantity < 1 or quantity > max_quantity:
-            return {'status': 400, 'err_msg': f'Số lượng phải từ 1 đến {max_quantity}!'}
+        if quantity < 1:
+            return {'status': 400, 'err_msg': 'Số lượng phải lớn hơn 0!'}, 400
+        if other_total + quantity > max_quantity:
+            return {
+                'status': 400,
+                'err_msg': f'Tổng số món mỗi đơn tối đa {max_quantity} phần (món này tối đa {max(0, max_quantity - other_total)} phần)!',
+            }, 400
 
         cart[dish_id]['quantity'] = quantity
         session['cart'] = cart
@@ -160,13 +178,40 @@ def pay():
     try:
         invoice = dao.add_online_invoice(cart)
     except ValueError as ex:        # lỗi nghiệp vụ: chưa đăng nhập, giỏ trống, món hết bán...
-        return {'status': 400, 'err_msg': str(ex)}
+        return {'status': 400, 'err_msg': str(ex)}, 400
     except Exception as ex:
         print(ex)
-        return {'status': 500, 'err_msg': 'LỖI HỆ THỐNG! VUI LÒNG QUAY LẠI SAU!'}
+        return {'status': 500, 'err_msg': 'LỖI HỆ THỐNG! VUI LÒNG QUAY LẠI SAU!'}, 500
     else:
         del session['cart']
         return {'status': 200, 'invoice_id': invoice.id}
+
+
+@app.route('/my-orders')
+def my_orders():
+    if not current_user.is_authenticated:
+        return redirect(url_for('login_view', next=request.path))
+    if not isinstance(current_user._get_current_object(), Customer):
+        return 'Chỉ tài khoản khách hàng mới có trang đơn hàng online!', 403
+
+    return render_template('my_orders.html', orders=dao.load_online_invoices(customer_id=current_user.id))
+
+
+@app.route('/api/orders/<int:invoice_id>/pay', methods=['POST'])
+def pay_online_order(invoice_id):
+    if not current_user.is_authenticated:
+        return {'status': 401, 'err_msg': 'Vui lòng đăng nhập!'}, 401
+    try:
+        invoice = dao.pay_online_invoice(invoice_id)
+    except LookupError as ex:
+        return {'status': 404, 'err_msg': str(ex)}, 404
+    except ValueError as ex:
+        return {'status': 400, 'err_msg': str(ex)}, 400
+    except Exception as ex:
+        print(ex)
+        return {'status': 500, 'err_msg': 'LỖI HỆ THỐNG! VUI LÒNG QUAY LẠI SAU!'}, 500
+
+    return {'status': 200, 'invoice_id': invoice.id, 'paid': invoice.paid}
 
 
 @app.context_processor
@@ -174,7 +219,9 @@ def common_attributes():
     # biến dùng chung cho mọi template (header.html cần categories và carts)
     return {
         'categories': dao.load_category(),
-        'carts': utils.count_cart(session.get('cart'))
+        'carts': utils.count_cart(session.get('cart')),
+        'home_url': home_url,
+        'max_quantity': dao.get_max_quantity(),
     }
 
 

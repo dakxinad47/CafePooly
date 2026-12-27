@@ -10,7 +10,7 @@ ROLE_HOME = {
     Role.MANAGER: '/admin',
     Role.WAREHOUSE_STAFF: '/admin',
     Role.SERVICE_STAFF: '/service/',
-    Role.CASHIER: '/',          # đổi thành '/cashier/' khi làm xong trang thu ngân
+    Role.CASHIER: '/cashier/',
 }
 
 
@@ -28,12 +28,12 @@ def role_required(*roles):
 
             if not current_user.is_authenticated:
                 if is_api:
-                    return {'status': 401, 'err_msg': 'Vui lòng đăng nhập!'}
+                    return {'status': 401, 'err_msg': 'Vui lòng đăng nhập!'}, 401
                 return redirect(url_for('login_view', next=request.path))
 
             if getattr(current_user, 'role', None) not in roles:
                 if is_api:
-                    return {'status': 403, 'err_msg': 'Bạn không có quyền thực hiện thao tác này!'}
+                    return {'status': 403, 'err_msg': 'Bạn không có quyền thực hiện thao tác này!'}, 403
                 return 'Bạn không có quyền truy cập trang này!', 403
 
             return f(*args, **kwargs)

@@ -1,10 +1,87 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Title</title>
-</head>
-<body>
+{% extends 'layout/staff_base.html' %}
 
-</body>
-</html>
+{% block title %}Thanh toán hóa đơn #{{ invoice.id }}{% endblock %}
+
+{% block nav %}
+<li class="nav-item"><a class="nav-link" href="/cashier/">Chờ thanh toán</a></li>
+{% endblock %}
+
+{% block content %}
+<a href="/cashier/" class="btn btn-outline-secondary btn-sm mb-3">&larr; Quay lại danh sách</a>
+
+<div class="row">
+    <div class="col-lg-7">
+        <h3>Chi tiết hóa đơn #{{ invoice.id }}</h3>
+        <p class="text-muted mb-2">
+            Ngày lập: <strong>{{ invoice.date }}</strong> |
+            Nhân viên: <strong>{{ invoice.staff.name if invoice.staff else '-' }}</strong> |
+            Trạng thái:
+            {% if invoice.paid %}<span class="badge bg-success">Đã thanh toán</span>
+            {% else %}<span class="badge bg-warning text-dark">Chờ thanh toán</span>{% endif %}
+        </p>
+
+        <table class="table table-bordered align-middle">
+            <thead>
+            <tr><th>Món</th><th>Số lượng</th><th>Thành tiền</th></tr>
+            </thead>
+            <tbody>
+            {% for ct in invoice.invoice_details %}
+            <tr>
+                <td>{{ ct.dish.name if ct.dish else '#' ~ ct.dish_id }}</td>
+                <td>{{ ct.quantity }}</td>
+                <td>{{ "{:,.0f}".format(ct.total) }} VNĐ</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-muted">Không có chi tiết món</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="alert alert-warning">
+            <div>Tiền món: <strong>{{ "{:,.0f}".format(subtotal) }}</strong> VNĐ</div>
+            <div>Phí phục vụ: <strong>{{ "{:,.0f}".format(service_fee) }}</strong> VNĐ</div>
+            <h5 class="mt-1">Tổng thanh toán: <strong>{{ "{:,.0f}".format(invoice.total) }}</strong> VNĐ</h5>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        {% if not invoice.paid %}
+        <div class="card p-3" id="pay-box" data-id="{{ invoice.id }}" data-total="{{ invoice.total }}">
+            <h4>Thu tiền</h4>
+            <div class="mb-3">
+                <label for="cash-received" class="form-label">Tiền khách đưa (VNĐ)</label>
+                <input type="number" min="0" step="1000" class="form-control form-control-lg"
+                       id="cash-received" placeholder="Nhập số tiền khách đưa...">
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn btn-outline-secondary btn-sm quick-cash" data-amount="{{ invoice.total|int }}">
+                    Đúng tiền
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm quick-cash" data-amount="50000">50,000</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm quick-cash" data-amount="100000">100,000</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm quick-cash" data-amount="200000">200,000</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm quick-cash" data-amount="500000">500,000</button>
+            </div>
+
+            <div class="alert alert-info mb-3">
+                Tiền thừa trả khách: <strong id="change-amount">0</strong> VNĐ
+            </div>
+
+            <button type="button" class="btn btn-warning btn-lg w-100" id="confirm-pay">
+                Xác nhận thanh toán
+            </button>
+        </div>
+        {% else %}
+        <div class="alert alert-success">
+            <h5>Hóa đơn này đã được thanh toán.</h5>
+            <a href="/cashier/" class="btn btn-primary btn-sm mt-2">Về danh sách thu ngân</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cashier.js') }}"></script>
+{% endblock %}

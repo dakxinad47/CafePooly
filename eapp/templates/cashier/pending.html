@@ -1,10 +1,92 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Title</title>
-</head>
-<body>
+{% extends 'layout/staff_base.html' %}
 
-</body>
-</html>
+{% block title %}Thu ngân - Chờ thanh toán{% endblock %}
+
+{% block nav %}
+<li class="nav-item"><a class="nav-link active" href="/cashier/">Chờ thanh toán</a></li>
+{% endblock %}
+
+{% block content %}
+<h3>Hóa đơn tại quán chờ thanh toán</h3>
+
+{% if pending_invoices %}
+<table class="table table-striped align-middle">
+    <thead>
+    <tr><th>Mã</th><th>Ngày</th><th>Nhân viên lập</th><th>Số món</th><th>Tổng tiền</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for i in pending_invoices %}
+    <tr>
+        <td>#{{ i.id }}</td>
+        <td>{{ i.date }}</td>
+        <td>{{ i.staff.name if i.staff else '-' }}</td>
+        <td>{{ i.invoice_details | length }}</td>
+        <td class="fw-bold">{{ "{:,.0f}".format(i.total) }} VNĐ</td>
+        <td>
+            <a class="btn btn-warning btn-sm" href="/cashier/pay/{{ i.id }}">Thanh toán</a>
+        </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="alert alert-warning">Không có hóa đơn nào đang chờ thanh toán.</p>
+{% endif %}
+
+<hr class="my-4">
+
+<div class="row">
+    <div class="col-lg-6">
+        <h4>Hóa đơn offline đã thu gần đây</h4>
+        {% if paid_invoices %}
+        <table class="table table-sm table-striped">
+            <thead>
+            <tr><th>Mã</th><th>Ngày</th><th>Tổng tiền</th><th>Trạng thái</th></tr>
+            </thead>
+            <tbody>
+            {% for i in paid_invoices %}
+            <tr>
+                <td><a href="/cashier/pay/{{ i.id }}">#{{ i.id }}</a></td>
+                <td>{{ i.date }}</td>
+                <td>{{ "{:,.0f}".format(i.total) }} VNĐ</td>
+                <td><span class="badge bg-success">Đã thanh toán</span></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="alert alert-warning">Chưa có hóa đơn offline nào đã thanh toán.</p>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-6">
+        <h4>Theo dõi đơn hàng online</h4>
+        {% if online_invoices %}
+        <table class="table table-sm table-striped">
+            <thead>
+            <tr><th>Mã</th><th>Khách hàng</th><th>Tổng tiền</th><th>Thanh toán</th><th>Giao hàng</th></tr>
+            </thead>
+            <tbody>
+            {% for o in online_invoices %}
+            <tr>
+                <td>#{{ o.id }}</td>
+                <td>{{ o.customer.name if o.customer else '-' }}</td>
+                <td>{{ "{:,.0f}".format(o.total) }} VNĐ</td>
+                <td>
+                    {% if o.paid %}<span class="badge bg-success">Đã TT</span>
+                    {% else %}<span class="badge bg-secondary">Chưa TT</span>{% endif %}
+                </td>
+                <td>
+                    {% if o.shipped %}<span class="badge bg-success">Đã giao</span>
+                    {% else %}<span class="badge bg-warning text-dark">Chưa giao</span>{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="alert alert-warning">Chưa có đơn hàng online nào.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

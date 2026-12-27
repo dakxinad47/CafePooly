@@ -78,6 +78,12 @@ class GoodsView(WarehouseModelView):
 class PolicyView(AdminModelView):
     form_overrides = {'service_fee': FloatField}
 
+    def on_model_change(self, form, model, is_created):
+        if model.service_fee is None or model.service_fee < 0:
+            raise ValidationError('Phí phục vụ không được âm!')
+        if not model.max_quantity or model.max_quantity < 1:
+            raise ValidationError('Số lượng tối đa phải lớn hơn 0!')
+
 
 class GRNView(WarehouseModelView):
     """Phiếu nhập hàng: 1 phiếu + nhiều dòng nguyên liệu, lưu xong cộng vào tồn kho."""
@@ -95,8 +101,11 @@ class GRNView(WarehouseModelView):
         if model.date and model.date > date.today():
             raise ValidationError('Ngày nhập không được lớn hơn ngày hiện tại!')
         for d in model.grn_details:
+            if not d.goods:
+                raise ValidationError('Vui lòng chọn nguyên liệu cho tất cả các dòng!')
             if not d.imported_quantity or d.imported_quantity <= 0:
                 raise ValidationError('Số lượng nhập phải lớn hơn 0!')
+        for d in model.grn_details:
             d.goods.stock_quantity = (d.goods.stock_quantity or 0) + d.imported_quantity
         model.staff_id = current_user.id
 

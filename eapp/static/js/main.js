@@ -70,9 +70,24 @@ function pay() {
         }).then(res => res.json()).then(data => {
             if (data.status === 200) {
                 alert('Đặt hàng thành công! Mã hóa đơn: ' + data.invoice_id);
-                location.reload();
+                location.href = '/my-orders';
             } else
                 alert(data.err_msg)
+        });
+    }
+}
+
+function payOnlineOrder(invoiceId) {
+    if (confirm(`Xác nhận thanh toán online cho đơn #${invoiceId}?`) === true) {
+        fetch(`/api/orders/${invoiceId}/pay`, {
+            method: 'post',
+            headers: {'Content-Type': 'application/json'}
+        }).then(res => res.json()).then(data => {
+            if (data.status === 200) {
+                alert(`Thanh toán online thành công cho đơn #${data.invoice_id}!`);
+                location.reload();
+            } else
+                alert(data.err_msg);
         });
     }
 }
