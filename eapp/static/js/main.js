@@ -22,10 +22,10 @@ function addToCart(id) {
             'Content-Type': 'application/json'
         }
     }).then(res => res.json()).then(data => {
-        if (data.err_msg)
-            alert(data.err_msg);
-        else
+        if (data.status === 200)
             updateUI(data);
+        else
+            alert(data.err_msg);
     });
 }
 
@@ -39,16 +39,17 @@ function updateCart(id, obj) {
             'Content-Type': 'application/json'
         }
     }).then(res => res.json()).then(data => {
-        if (data.err_msg) {
+        if (data.status === 200)
+            updateUI(data);
+        else {
             alert(data.err_msg);
             location.reload();      // trả ô số lượng về giá trị cũ
-        } else
-            updateUI(data);
+        }
     });
 }
 
 function deleteCart(id) {
-    if (confirm('BẠN CHẮC CHẮN MUỐN XÓA MÓN NÀY KHÔNG?') === true) {
+    if (confirm('Bạn chắc chắn muốn xóa món này không?') === true) {
         fetch(`/api/cart/${id}`, {
             method: 'delete'
         }).then(res => res.json()).then(data => {
@@ -64,7 +65,7 @@ function deleteCart(id) {
 }
 
 function pay() {
-    if (confirm('BẠN CHẮC CHẮN MUỐN ĐẶT HÀNG KHÔNG?') === true) {
+    if (confirm('Bạn chắc chắn muốn đặt hàng không?') === true) {
         fetch('/api/pay', {
             method: 'post'
         }).then(res => res.json()).then(data => {

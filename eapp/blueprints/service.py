@@ -1,5 +1,4 @@
 from flask import Blueprint, render_template, request
-
 from eapp import dao
 from eapp.decorators import role_required
 from eapp.models import Role
@@ -41,7 +40,7 @@ def create_invoice():
         return {'status': 400, 'err_msg': str(ex)}, 400
     except Exception as ex:
         print(ex)
-        return {'status': 500, 'err_msg': 'LỖI HỆ THỐNG! VUI LÒNG THỬ LẠI SAU!'}, 500
+        return {'status': 500, 'err_msg': dao.SYSTEM_ERROR_MSG}, 500
 
     return {'status': 200, 'invoice_id': invoice.id, 'total': invoice.total}
 
@@ -57,6 +56,6 @@ def ship_order(invoice_id):
         return {'status': 400, 'err_msg': str(ex)}, 400
     except Exception as ex:
         print(ex)
-        return {'status': 500, 'err_msg': 'LỖI HỆ THỐNG! VUI LÒNG THỬ LẠI SAU!'}, 500
+        return {'status': 500, 'err_msg': dao.SYSTEM_ERROR_MSG}, 500
 
     return {'status': 200, 'invoice_id': invoice.id, 'shipped': invoice.shipped}

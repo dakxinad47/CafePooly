@@ -24,6 +24,9 @@ from eapp.models import (
 )
 
 
+SYSTEM_ERROR_MSG = 'Lỗi hệ thống, vui lòng thử lại sau!'
+
+
 def load_category():
     return DrinkCategory.query.order_by(DrinkCategory.id).all()
 
@@ -141,6 +144,59 @@ def get_service_fee():
     """Phí phục vụ áp cho hóa đơn offline, lấy từ bảng Policy."""
     policy = get_policy()
     return float(policy.service_fee) if policy and policy.service_fee else 0.0
+
+
+# ===== Giỏ hàng (session, trước khi đặt hàng online) =====
+def add_to_cart(cart, dish_id):
+    """Thêm 1 món vào giỏ (hoặc +1 nếu đã có). Món hết bán -> LookupError (404).
+    Vượt Policy.max_quantity -> ValueError (400)."""
+    dish = get_dish_by_id(dish_id)
+    if not dish or not dish.available:
+        raise LookupError('Món này hiện không có sẵn!')
+
+    cart = cart or {}
+    dish_key = str(dish.id)
+    quantity = cart[dish_key]['quantity'] + 1 if dish_key in cart else 1
+
+    other_total = sum(c['quantity'] for k, c in cart.items() if k != dish_key)
+    max_quantity = get_max_quantity()
+    if other_total + quantity > max_quantity:
+        raise ValueError(f'Tổng số món mỗi đơn tối đa {max_quantity} phần!')
+
+    cart[dish_key] = {'id': dish.id, 'name': dish.name, 'price': dish.price, 'quantity': quantity}
+    return cart
+
+
+def update_cart_quantity(cart, dish_id, quantity):
+    """Sửa số lượng 1 món trong giỏ. Số lượng sai hoặc vượt mức -> ValueError (400)."""
+    if not cart or dish_id not in cart:
+        return cart
+
+    if isinstance(quantity, bool):
+        raise ValueError('Số lượng không hợp lệ!')
+    try:
+        quantity = int(quantity)
+    except (TypeError, ValueError):
+        raise ValueError('Số lượng không hợp lệ!')
+    if quantity < 1:
+        raise ValueError('Số lượng phải lớn hơn 0!')
+
+    other_total = sum(c['quantity'] for k, c in cart.items() if k != dish_id)
+    max_quantity = get_max_quantity()
+    if other_total + quantity > max_quantity:
+        raise ValueError(
+            f'Tổng số món mỗi đơn tối đa {max_quantity} phần '
+            f'(món này tối đa {max(0, max_quantity - other_total)} phần)!'
+        )
+
+    cart[dish_id]['quantity'] = quantity
+    return cart
+
+
+def remove_from_cart(cart, dish_id):
+    if cart and dish_id in cart:
+        del cart[dish_id]
+    return cart
 
 
 # ===== Dựng hóa đơn dùng chung (Online & Offline) =====

@@ -105,71 +105,41 @@ def cart_view():
 @app.route('/api/carts', methods=['POST'])
 def add_to_cart():
     cart = session.get('cart')
-    if not cart:
-        cart = {}
-
-    # tên và giá lấy từ DB, không nhận từ trình duyệt
     data = request.get_json(silent=True) or {}
-    dish = dao.get_dish_by_id(data.get('id'))
-    if not dish or not dish.available:
-        return {'status': 404, 'err_msg': 'Món này hiện không có sẵn!'}, 404
 
-    dish_key = str(dish.id)
-    quantity = cart[dish_key]['quantity'] + 1 if dish_key in cart else 1
-    current_total = sum(c['quantity'] for c in cart.values())
-
-    max_quantity = dao.get_max_quantity()
-    if current_total + 1 > max_quantity:
-        return {'status': 400, 'err_msg': f'Tổng số món mỗi đơn tối đa {max_quantity} phần!'}, 400
-
-    cart[dish_key] = {
-        'id': dish.id,
-        'name': dish.name,
-        'price': dish.price,
-        'quantity': quantity
-    }
+    try:
+        cart = dao.add_to_cart(cart, data.get('id'))
+    except LookupError as ex:
+        return {'status': 404, 'err_msg': str(ex)}, 404
+    except ValueError as ex:
+        return {'status': 400, 'err_msg': str(ex)}, 400
 
     session['cart'] = cart
 
-    return utils.count_cart(cart)
+    return {'status': 200, **utils.count_cart(cart)}
 
 
 @app.route('/api/cart/<dish_id>', methods=['PUT'])
 def update_cart(dish_id):
     cart = session.get('cart')
+    data = request.get_json(silent=True) or {}
 
-    if cart and dish_id in cart:
-        data = request.get_json(silent=True) or {}
-        try:
-            quantity = int(data.get('quantity'))
-        except (TypeError, ValueError):
-            return {'status': 400, 'err_msg': 'Số lượng không hợp lệ!'}, 400
+    try:
+        cart = dao.update_cart_quantity(cart, dish_id, data.get('quantity'))
+    except ValueError as ex:
+        return {'status': 400, 'err_msg': str(ex)}, 400
 
-        other_total = sum(c['quantity'] for k, c in cart.items() if k != dish_id)
-        max_quantity = dao.get_max_quantity()
-        if quantity < 1:
-            return {'status': 400, 'err_msg': 'Số lượng phải lớn hơn 0!'}, 400
-        if other_total + quantity > max_quantity:
-            return {
-                'status': 400,
-                'err_msg': f'Tổng số món mỗi đơn tối đa {max_quantity} phần (món này tối đa {max(0, max_quantity - other_total)} phần)!',
-            }, 400
+    session['cart'] = cart
 
-        cart[dish_id]['quantity'] = quantity
-        session['cart'] = cart
-
-    return utils.count_cart(cart)
+    return {'status': 200, **utils.count_cart(cart)}
 
 
 @app.route('/api/cart/<dish_id>', methods=['DELETE'])
 def delete_cart(dish_id):
-    cart = session.get('cart')
+    cart = dao.remove_from_cart(session.get('cart'), dish_id)
+    session['cart'] = cart
 
-    if cart and dish_id in cart:
-        del cart[dish_id]
-        session['cart'] = cart
-
-    return utils.count_cart(cart)
+    return {'status': 200, **utils.count_cart(cart)}
 
 
 @app.route('/api/pay', methods=['POST'])
@@ -181,7 +151,7 @@ def pay():
         return {'status': 400, 'err_msg': str(ex)}, 400
     except Exception as ex:
         print(ex)
-        return {'status': 500, 'err_msg': 'LỖI HỆ THỐNG! VUI LÒNG QUAY LẠI SAU!'}, 500
+        return {'status': 500, 'err_msg': dao.SYSTEM_ERROR_MSG}, 500
     else:
         del session['cart']
         return {'status': 200, 'invoice_id': invoice.id}
@@ -209,7 +179,7 @@ def pay_online_order(invoice_id):
         return {'status': 400, 'err_msg': str(ex)}, 400
     except Exception as ex:
         print(ex)
-        return {'status': 500, 'err_msg': 'LỖI HỆ THỐNG! VUI LÒNG QUAY LẠI SAU!'}, 500
+        return {'status': 500, 'err_msg': dao.SYSTEM_ERROR_MSG}, 500
 
     return {'status': 200, 'invoice_id': invoice.id, 'paid': invoice.paid}
 
