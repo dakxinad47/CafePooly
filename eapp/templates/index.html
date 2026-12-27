@@ -14,9 +14,7 @@
                 <p class="card-text">{{ "{:,.0f}".format(d.price) }} VNĐ</p>
                 <div class="mt-auto">
                     <a href="#" class="btn btn-primary">Xem Chi Tiết</a>
-                    <button class="btn btn-warning" onclick="addToCart({{ d.id }}, '{{ d.name }}', {{ d.price }})">Đặt
-                        Hàng
-                    </button>
+                    <button class="btn btn-warning" onclick="addToCart({{ d.id }}, '{{ d.name }}', {{ d.price }})">Đặt Hàng</button>
                 </div>
             </div>
         </div>
@@ -30,7 +28,7 @@
 <ul class="pagination mt-2">
     {% for i in range(1, pages+1) %}
     <li class="page-item">
-        <a class="page-link" href="{{ url_for(endpoint, page=i, kw=kw, category_id=category_id) }}">{{ i }}</a>
+        <a class="page-link" href="{{ url_for(endpoint, page=i, kw=kw, drink_category_id=drink_category_id) }}">{{ i }}</a>
     </li>
     {% endfor %}
 </ul>

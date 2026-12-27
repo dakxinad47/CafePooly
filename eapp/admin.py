@@ -1,0 +1,133 @@
+from datetime import date
+
+from flask import redirect, request, url_for
+from flask_admin import Admin, AdminIndexView, BaseView, expose
+from flask_admin.contrib.sqla import ModelView
+from flask_login import current_user, logout_user
+from wtforms import FloatField, ValidationError
+
+from eapp import app, db, dao
+from eapp.models import (Role, Food, Drink, DrinkCategory, DrinkRecipe, Goods,
+                         GoodsReceiptNote, GRNDetails, Policy)
+
+
+def has_role(*roles):
+    return current_user.is_authenticated and getattr(current_user, 'role', None) in roles
+
+
+class RoleMixin:
+    """Mỗi view khai báo allowed_roles; không đủ quyền thì ẩn menu và chuyển về đăng nhập."""
+    allowed_roles = (Role.MANAGER,)
+
+    def is_accessible(self):
+        return has_role(*self.allowed_roles)
+
+    def inaccessible_callback(self, name, **kwargs):
+        return redirect(url_for('login_view', next=request.path))
+
+
+class MyAdminIndexView(RoleMixin, AdminIndexView):
+    allowed_roles = (Role.MANAGER, Role.WAREHOUSE_STAFF)
+
+    @expose('/')
+    def index(self):
+        return self.render('admin/index.html', stats=dao.count_dish_by_category())
+
+
+admin = Admin(app=app, name='CAFE POOLY', index_view=MyAdminIndexView())
+
+
+class AdminModelView(RoleMixin, ModelView):
+    pass
+
+
+class WarehouseModelView(AdminModelView):          # quản lý và nhân viên kho cùng dùng
+    allowed_roles = (Role.MANAGER, Role.WAREHOUSE_STAFF)
+
+
+class AdminBaseView(RoleMixin, BaseView):
+    pass
+
+
+class DishView(AdminModelView):
+    column_searchable_list = ['name']
+    column_filters = ['name', 'price']
+    can_export = True
+    edit_modal = True
+    page_size = 10
+    form_excluded_columns = ['type', 'invoice_details']     # type do Food/Drink tự gán
+    form_overrides = {'price': FloatField}                  # cột Float có thể không tự hiện trong form
+
+
+class FoodView(DishView):
+    column_list = ['id', 'name', 'goods', 'price', 'available']
+
+
+class DrinkView(DishView):
+    column_list = ['id', 'name', 'drink_category', 'price', 'available']
+
+
+class GoodsView(WarehouseModelView):
+    column_list = ['id', 'name', 'unit', 'price', 'stock_quantity']
+    column_searchable_list = ['name']
+    page_size = 10
+    form_excluded_columns = ['food', 'grn_details', 'drink_recipes']
+    form_overrides = {'price': FloatField}
+
+
+class PolicyView(AdminModelView):
+    form_overrides = {'service_fee': FloatField}
+
+
+class GRNView(WarehouseModelView):
+    """Phiếu nhập hàng: 1 phiếu + nhiều dòng nguyên liệu, lưu xong cộng vào tồn kho."""
+    can_edit = False        # phiếu đã lập thì không sửa/xóa, tránh lệch tồn kho
+    can_delete = False
+    column_list = ['id', 'date', 'staff']
+    inline_models = [(GRNDetails, dict(form_columns=['id', 'goods', 'imported_quantity']))]
+    form_excluded_columns = ['staff']
+
+    def on_model_change(self, form, model, is_created):
+        if not is_created:
+            return
+        if not model.grn_details:
+            raise ValidationError('Phiếu nhập chưa có nguyên liệu nào!')
+        if model.date and model.date > date.today():
+            raise ValidationError('Ngày nhập không được lớn hơn ngày hiện tại!')
+        for d in model.grn_details:
+            if not d.imported_quantity or d.imported_quantity <= 0:
+                raise ValidationError('Số lượng nhập phải lớn hơn 0!')
+            d.goods.stock_quantity = (d.goods.stock_quantity or 0) + d.imported_quantity
+        model.staff_id = current_user.id
+
+
+class StatsView(AdminBaseView):
+    @expose('/')
+    def index(self):
+        return self.render('admin/stats.html',
+                           revenue_by_dishes=dao.stats_revenue_by_dishes(kw=request.args.get('kw')),
+                           revenue_by_time=dao.stats_revenue_by_time(time=request.args.get('time', 'month'),
+                                                                     year=request.args.get('year')))
+
+
+class LogoutView(BaseView):
+    def is_accessible(self):
+        return current_user.is_authenticated
+
+    @expose('/')
+    def index(self):
+        logout_user()
+        return redirect('/login')
+
+
+# ModelView (view có DB)
+admin.add_view(FoodView(Food, db.session, name='Món ăn', category='Thực đơn'))
+admin.add_view(DrinkView(Drink, db.session, name='Đồ uống', category='Thực đơn'))
+admin.add_view(AdminModelView(DrinkCategory, db.session, name='Loại đồ uống', category='Thực đơn'))
+admin.add_view(AdminModelView(DrinkRecipe, db.session, name='Công thức', category='Thực đơn'))
+admin.add_view(GoodsView(Goods, db.session, name='Tồn kho', category='Kho'))
+admin.add_view(GRNView(GoodsReceiptNote, db.session, name='Phiếu nhập hàng', category='Kho'))
+admin.add_view(PolicyView(Policy, db.session, name='Quy định'))
+# BaseView (view thường)
+admin.add_view(StatsView(name='Thống kê - Báo cáo', endpoint='stats'))
+admin.add_view(LogoutView(name='Đăng xuất', endpoint='logout'))

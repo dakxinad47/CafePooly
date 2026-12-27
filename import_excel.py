@@ -35,11 +35,11 @@ with app.app_context():
     cat = {n: DrinkCategory(name=n) for (n,) in rows('drink_category')}; db.session.add_all(cat.values())
     goods = {S(n): Goods(name=S(n), unit=u, price=p, stock_quantity=q) for n, u, p, q in rows('goods')}; db.session.add_all(goods.values())
     dish = {}
-    for n, p, img, av, gn in rows('food'):
-        dish[S(n)] = Food(name=S(n), price=p, image=img, available=bool(av), goods=goods[S(gn)]); db.session.add(dish[S(n)])
     for n, p, img, av, cn in rows('drink'):
         assert S(n) not in dish, n
         dish[S(n)] = Drink(name=S(n), price=p, image=img, available=bool(av), drink_category=cat[cn]); db.session.add(dish[S(n)])
+    for n, p, img, av, gn in rows('food'):
+        dish[S(n)] = Food(name=S(n), price=p, image=img, available=bool(av), goods=goods[S(gn)]); db.session.add(dish[S(n)])
     for dn, gn, q in rows('drink_recipe'): db.session.add(DrinkRecipe(drink=dish[S(dn)], goods=goods[S(gn)], recipe_quantity=q))
     grn = {}
     for c, d, su in rows('goods_receipt_note'):

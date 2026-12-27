@@ -1,9 +1,6 @@
 from datetime import date
+from sqlalchemy import Column, ForeignKey, Integer, Float, String, Boolean, Enum, Date, true
 from enum import Enum as PyEnum, IntEnum
-
-from sqlalchemy import (
-    Column, ForeignKey, Integer, Float, String, Boolean, Enum, Date, true
-)
 from sqlalchemy.orm import relationship
 from flask_login import UserMixin
 

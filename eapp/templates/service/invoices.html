@@ -1,0 +1,31 @@
+{% extends 'layout/staff_base.html' %}
+
+{% block title %}Hóa đơn đã lập{% endblock %}
+
+{% block nav %}
+<li class="nav-item"><a class="nav-link" href="/service/">Lập hóa đơn</a></li>
+<li class="nav-item"><a class="nav-link active" href="/service/invoices">Hóa đơn đã lập</a></li>
+{% endblock %}
+
+{% block content %}
+<h3>Hóa đơn tôi đã lập</h3>
+
+{% if invoices %}
+<table class="table table-striped">
+    <tr><th>Mã</th><th>Ngày</th><th>Tổng tiền</th><th>Trạng thái</th></tr>
+    {% for i in invoices %}
+    <tr>
+        <td>{{ i.id }}</td>
+        <td>{{ i.date }}</td>
+        <td>{{ "{:,.0f}".format(i.total) }} VNĐ</td>
+        <td>
+            {% if i.paid %}<span class="badge bg-success">Đã thanh toán</span>
+            {% else %}<span class="badge bg-warning text-dark">Chờ thanh toán</span>{% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p class="alert alert-warning">Bạn chưa lập hóa đơn nào.</p>
+{% endif %}
+{% endblock %}
