@@ -3,11 +3,39 @@
 {% block body %}
 <h2 class="text-center mt-3">CHÀO MỪNG ĐẾN TRANG QUẢN TRỊ CAFE POOLY</h2>
 
-<h4 class="mt-4">Số món theo loại</h4>
-<table class="table table-striped" style="max-width: 400px">
-    <tr><th>Loại</th><th>Số món</th></tr>
+<div class="row mt-4 align-items-start">
+    <div class="col-md-5">
+        <h4>Số món theo loại</h4>
+        <table class="table table-striped">
+            <tr><th>Loại</th><th>Số món</th></tr>
+            {% for name, count in stats %}
+            <tr><td>{{ name }}</td><td>{{ count }}</td></tr>
+            {% else %}
+            <tr><td colspan="2">Không có dữ liệu</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <div class="col-md-7">
+        <div style="max-width: 420px; margin: 0 auto;">
+            <canvas id="myChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous"></script>
+<script src="{{ url_for('static', filename='js/draw.js') }}"></script>
+<script>
+    const data = [];
+    const labels = [];
+
     {% for name, count in stats %}
-    <tr><td>{{ name }}</td><td>{{ count }}</td></tr>
+        labels.push({{ name | tojson }});
+        data.push({{ count | float }});
     {% endfor %}
-</table>
+
+    window.addEventListener('load', function () {
+        drawChart(data, labels, 'Số món theo loại', 'pie', 'myChart', 'món');
+    });
+</script>
 {% endblock %}
