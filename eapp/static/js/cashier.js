@@ -56,3 +56,17 @@ if (payBox) {
         });
     });
 }
+
+function markShipped(invoiceId) {
+    if (!confirm(`Xác nhận đã giao đơn online #${invoiceId}?`))
+        return;
+
+    fetch(`/cashier/api/online/${invoiceId}/ship`, {method: 'post'})
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 200)
+                location.reload();
+            else
+                alert(data.err_msg);
+        });
+}

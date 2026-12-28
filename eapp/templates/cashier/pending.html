@@ -12,7 +12,14 @@
 {% if pending_invoices %}
 <table class="table table-striped align-middle">
     <thead>
-    <tr><th>Mã</th><th>Ngày</th><th>Nhân viên lập</th><th>Số món</th><th>Tổng tiền</th><th></th></tr>
+    <tr>
+        <th>Mã</th>
+        <th>Ngày</th>
+        <th>Nhân viên lập</th>
+        <th>Số món</th>
+        <th>Tổng tiền</th>
+        <th></th>
+    </tr>
     </thead>
     <tbody>
     {% for i in pending_invoices %}
@@ -41,7 +48,12 @@
         {% if paid_invoices %}
         <table class="table table-sm table-striped">
             <thead>
-            <tr><th>Mã</th><th>Ngày</th><th>Tổng tiền</th><th>Trạng thái</th></tr>
+            <tr>
+                <th>Mã</th>
+                <th>Ngày</th>
+                <th>Tổng tiền</th>
+                <th>Trạng thái</th>
+            </tr>
             </thead>
             <tbody>
             {% for i in paid_invoices %}
@@ -64,7 +76,14 @@
         {% if online_invoices %}
         <table class="table table-sm table-striped">
             <thead>
-            <tr><th>Mã</th><th>Khách hàng</th><th>Tổng tiền</th><th>Thanh toán</th><th>Giao hàng</th></tr>
+            <tr>
+                <th>Mã</th>
+                <th>Khách hàng</th>
+                <th>Tổng tiền</th>
+                <th>Thanh toán</th>
+                <th>Giao hàng</th>
+                <th></th>
+            </tr>
             </thead>
             <tbody>
             {% for o in online_invoices %}
@@ -80,6 +99,11 @@
                     {% if o.shipped %}<span class="badge bg-success">Đã giao</span>
                     {% else %}<span class="badge bg-warning text-dark">Chưa giao</span>{% endif %}
                 </td>
+                <td>
+                    {% if not o.shipped %}
+                    <button type="button" class="btn btn-sm btn-primary" onclick="markShipped({{ o.id }})">Đã giao</button>
+                    {% endif %}
+                </td>
             </tr>
             {% endfor %}
             </tbody>
@@ -89,4 +113,8 @@
         {% endif %}
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cashier.js') }}"></script>
 {% endblock %}

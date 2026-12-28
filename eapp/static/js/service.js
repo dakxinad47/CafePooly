@@ -156,18 +156,4 @@ if (box) {
     renderOrder();
 }
 
-function markShipped(invoiceId) {
-    if (!confirm(`Xác nhận đã giao đơn online #${invoiceId}?`))
-        return;
 
-    fetch(`/service/api/online/${invoiceId}/ship`, {
-        method: 'post',
-        headers: {'Content-Type': 'application/json'}
-    }).then(res => res.json()).then(data => {
-        if (data.status === 200) {
-            alert(`Đã đánh dấu đơn #${invoiceId} đã giao!`);
-            location.reload();
-        } else
-            alert(data.err_msg);
-    });
-}

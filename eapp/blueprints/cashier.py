@@ -51,3 +51,11 @@ def pay_process(invoice_id):
         'cash_received': float(cash_received),
         'change': change,
     }
+
+
+@cashier_bp.route('/api/online/<int:invoice_id>/ship', methods=['POST'])
+@role_required(Role.CASHIER)
+@handle_api_errors
+def ship_order(invoice_id):
+    invoice = dao.mark_online_invoice_shipped(invoice_id)
+    return {'status': 200, 'invoice_id': invoice.id, 'shipped': invoice.shipped}

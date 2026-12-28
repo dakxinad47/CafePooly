@@ -40,9 +40,3 @@ def create_invoice():
     return {'status': 200, 'invoice_id': invoice.id, 'total': invoice.total}
 
 
-@service_bp.route('/api/online/<int:invoice_id>/ship', methods=['POST'])
-@role_required(Role.SERVICE_STAFF)
-@handle_api_errors
-def ship_order(invoice_id):
-    invoice = dao.mark_online_invoice_shipped(invoice_id)
-    return {'status': 200, 'invoice_id': invoice.id, 'shipped': invoice.shipped}
