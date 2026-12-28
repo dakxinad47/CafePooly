@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CafePooly - Cà phê và món ăn nhẹ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap"
+          rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/home.css') }}" rel="stylesheet">
+</head>
+<body>
+<header class="top">
+    <nav class="wrap">
+        <a class="logo" href="/">CafePooly</a>
+        <a href="#gioi-thieu">Giới thiệu</a>
+        <a href="#thuc-don">Thực đơn</a>
+        <a href="#lien-he">Liên hệ</a>
+        {% if current_user.is_authenticated %}
+        <span>{{ current_user.name }}</span>
+        <a class="btn main" href="{{ home_url(current_user) }}">Vào trang của tôi</a>
+        <a href="{{ url_for('logout_view') }}">Đăng xuất</a>
+        {% else %}
+        <a href="{{ url_for('register_view') }}">Đăng ký</a>
+        <a class="btn main" href="{{ url_for('login_view') }}">Đăng nhập</a>
+        {% endif %}
+    </nav>
+</header>
+
+<main>
+    <div class="hero">
+        <div class="wrap">
+            <div>
+                <h1>Một ly đậm đà cho ngày dài</h1>
+                <p>Cà phê, trà, sinh tố và món ăn nhẹ tại CafePooly. Ghé quán hoặc đăng nhập để đặt món.</p>
+                <div class="actions">
+                    <a class="btn main" href="/menu">Đặt món</a>
+                    <a class="btn" href="#thuc-don">Xem món tiêu biểu</a>
+                </div>
+            </div>
+            <div class="cup" aria-hidden="true"></div>
+        </div>
+    </div>
+
+    <section id="gioi-thieu">
+        <div class="wrap">
+            <h2>Về CafePooly</h2>
+            <p class="intro">CafePooly là nơi để gặp bạn bè, học bài hay nghỉ một lát giữa ngày, với đồ uống pha theo
+                từng đơn.</p>
+        </div>
+    </section>
+
+    <section id="thuc-don">
+        <div class="wrap">
+            <h2>Món tiêu biểu</h2>
+            {% set notes = {
+            'Cà Phê': 'Đậm vị, hợp để bắt đầu buổi sáng.',
+            'Trà': 'Thanh nhẹ, dễ uống cả ngày.',
+            'Sinh Tố': 'Trái cây xay mịn, mát lạnh.',
+            'Nước Ép': 'Tươi từ trái cây.',
+            'Món ăn': 'Ăn nhẹ kèm ly nước yêu thích.'
+            } %}
+            {% for name, dishes in groups %}
+            <div class="group">
+                <div>
+                    <h3>{{ name }}</h3>
+                    <p>{{ notes.get(name, 'Lựa chọn được yêu thích tại quán.') }}</p>
+                </div>
+                <div class="dishes">
+                    {% for d in dishes %}
+                    <article class="dish">
+                        {% if d.image %}<img src="{{ d.image }}" alt="{{ d.name }}" loading="lazy">{% else %}
+                        <div class="noimg"></div>
+                        {% endif %}
+                        <strong>{{ d.name }}</strong>
+                        <span>{{ "{:,.0f}".format(d.price) }} VNĐ</span>
+                    </article>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <p>Thực đơn đang được cập nhật.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section id="lien-he" class="lienhe">
+        <div class="wrap">
+            <h2>Ghé CafePooly chơi nhé</h2>
+
+            <div class="lienhe-box">
+                <div class="lienhe-info">
+                    <h3>Địa chỉ</h3>
+                    <p>123 Đường Hoa Cà Phê, Quận 1, TP. Hồ Chí Minh</p>
+
+                    <h3>Giờ mở cửa</h3>
+                    <p>Thứ 2 - Thứ 6: 07:00 - 22:00<br>Thứ 7, Chủ nhật: 07:00 - 23:00</p>
+
+                    <h3>Liên lạc</h3>
+                    <p>0900 000 000<br>xinchao@cafepooly.example</p>
+
+                    <a class="btn main" href="/menu">Đặt món ngay</a>
+                </div>
+
+                <iframe title="Bản đồ khu vực quán" loading="lazy"
+                        src="https://www.google.com/maps?q=Quận+1,+Hồ+Chí+Minh&output=embed"></iframe>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <div class="wrap">CafePooly</div>
+</footer>
+</body>
+</html>
+

@@ -13,6 +13,7 @@ from eapp.dao.dish import (
     load_available_dishes,
     load_category,
     load_dish,
+    load_featured_dishes,
 )
 from eapp.dao.invoice import (
     add_offline_invoice,

@@ -32,9 +32,9 @@ def show_dishes(title, dish_type=None):
 
 @app.route('/')
 def index():
-    return show_dishes('Trang Chủ')
+    return render_template('home.html', groups=dao.load_featured_dishes())
 
 
-@app.route('/food')
-def food():
-    return show_dishes('Món Ăn', dish_type='food')
+@app.route('/menu')
+def menu():
+    return show_dishes('Thực đơn')

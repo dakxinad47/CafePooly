@@ -1,5 +1,5 @@
 from eapp import app, db
-from eapp.models import Dish, Drink, DrinkCategory
+from eapp.models import Dish, Drink, DrinkCategory, Food
 
 
 def load_category():
@@ -59,3 +59,19 @@ def get_dish_by_id(dish_id):
         return db.session.get(Dish, int(dish_id))
     except (TypeError, ValueError):
         return None
+
+
+def load_featured_dishes(limit=2):
+    groups = []
+    for category in DrinkCategory.query.order_by(DrinkCategory.id).all():
+        drinks = (Drink.query
+                  .filter(Drink.drink_category_id == category.id, Drink.available == True)
+                  .limit(limit)
+                  .all())
+        if drinks:
+            groups.append((category.name, drinks))
+
+    foods = Food.query.filter(Food.available == True).limit(limit).all()
+    if foods:
+        groups.append(('Món ăn', foods))
+    return groups

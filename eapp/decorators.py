@@ -16,7 +16,7 @@ ROLE_HOME = {
 
 
 def home_url(user):
-    return ROLE_HOME.get(getattr(user, 'role', None), '/')
+    return ROLE_HOME.get(getattr(user, 'role', None), '/menu')
 
 
 def role_required(*roles):
