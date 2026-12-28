@@ -1,10 +1,10 @@
 // Cập nhật số lượng ở biểu tượng giỏ hàng (header) và tổng tiền / tổng số lượng ở trang giỏ hàng
 function updateUI(data) {
-    let elements = document.querySelectorAll('.cart-counter, .cart-quantity')
+    let elements = document.querySelectorAll('.cart-counter, .cart-quantity');
     for (let e of elements)
         e.innerText = data.total_quantity;
 
-    elements = document.getElementsByClassName('cart-amount')
+    elements = document.getElementsByClassName('cart-amount');
     for (let e of elements)
         e.innerText = data.total_amount.toLocaleString('en');
 }
@@ -12,20 +12,17 @@ function updateUI(data) {
 function addToCart(id) {
     fetch('/api/carts', {
         method: 'post',
-        // Đóng gói biến JavaScript thành chuỗi JSON để truyền qua mạng.
-        // Chỉ gửi id: tên và giá do server tự lấy từ DB
         body: JSON.stringify({
             'id': id
         }),
-        // Báo cho Flask biết nội dung body là JSON để nó giải mã vào request.json
         headers: {
             'Content-Type': 'application/json'
         }
     }).then(res => res.json()).then(data => {
-        if (data.status === 200)
-            updateUI(data);
-        else
+        if (data.err_msg)
             alert(data.err_msg);
+        else
+            updateUI(data);
     });
 }
 
@@ -39,12 +36,11 @@ function updateCart(id, obj) {
             'Content-Type': 'application/json'
         }
     }).then(res => res.json()).then(data => {
-        if (data.status === 200)
-            updateUI(data);
-        else {
+        if (data.err_msg) {
             alert(data.err_msg);
             location.reload();      // trả ô số lượng về giá trị cũ
-        }
+        } else
+            updateUI(data);
     });
 }
 
@@ -73,7 +69,7 @@ function pay() {
                 alert('Đặt hàng thành công! Mã hóa đơn: ' + data.invoice_id);
                 location.href = '/my-orders';
             } else
-                alert(data.err_msg)
+                alert(data.err_msg);
         });
     }
 }

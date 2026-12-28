@@ -13,7 +13,13 @@
 {% if invoices %}
 <table class="table table-striped align-middle">
     <thead>
-    <tr><th>Mã</th><th>Ngày</th><th>Số món</th><th>Tổng tiền</th><th>Trạng thái</th></tr>
+    <tr>
+        <th>Mã</th>
+        <th>Ngày</th>
+        <th>Số món</th>
+        <th>Tổng tiền</th>
+        <th>Trạng thái</th>
+    </tr>
     </thead>
     <tbody>
     {% for i in invoices %}
@@ -41,7 +47,15 @@
 {% if online_invoices %}
 <table class="table table-striped align-middle">
     <thead>
-    <tr><th>Mã</th><th>Ngày</th><th>Khách hàng</th><th>Tổng tiền</th><th>Thanh toán</th><th>Giao hàng</th><th></th></tr>
+    <tr>
+        <th>Mã</th>
+        <th>Ngày</th>
+        <th>Khách hàng</th>
+        <th>Tổng tiền</th>
+        <th>Thanh toán</th>
+        <th>Giao hàng</th>
+        <th></th>
+    </tr>
     </thead>
     <tbody>
     {% for o in online_invoices %}
@@ -60,9 +74,13 @@
         </td>
         <td>
             {% if not o.shipped %}
+            {% if o.paid %}
             <button type="button" class="btn btn-sm btn-primary" onclick="markShipped({{ o.id }})">
                 Đánh dấu đã giao
             </button>
+            {% else %}
+            <span class="text-muted small">Chờ thanh toán</span>
+            {% endif %}
             {% endif %}
         </td>
     </tr>

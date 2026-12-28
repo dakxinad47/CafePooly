@@ -1,8 +1,9 @@
 from functools import wraps
 
-from flask import redirect, request, url_for
+from flask import current_app, redirect, request, url_for
 from flask_login import current_user
 
+from eapp.dao.base import SYSTEM_ERROR_MSG
 from eapp.models import Role
 
 # Trang chủ của từng vai trò sau khi đăng nhập (khách hàng về '/')
@@ -39,3 +40,19 @@ def role_required(*roles):
             return f(*args, **kwargs)
         return wrapper
     return decorator
+
+
+def handle_api_errors(f):
+    """Bắt lỗi cho API JSON: LookupError -> 404, ValueError -> 400, lỗi khác -> 500 kèm ghi log."""
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        try:
+            return f(*args, **kwargs)
+        except LookupError as ex:
+            return {'status': 404, 'err_msg': str(ex)}, 404
+        except ValueError as ex:
+            return {'status': 400, 'err_msg': str(ex)}, 400
+        except Exception:
+            current_app.logger.exception('Lỗi hệ thống tại %s', request.path)
+            return {'status': 500, 'err_msg': SYSTEM_ERROR_MSG}, 500
+    return wrapper

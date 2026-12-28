@@ -1,6 +1,7 @@
 from flask import Blueprint, abort, render_template, request
+
 from eapp import dao
-from eapp.decorators import role_required
+from eapp.decorators import handle_api_errors, role_required
 from eapp.models import Role
 
 cashier_bp = Blueprint('cashier', __name__, url_prefix='/cashier')
@@ -37,20 +38,12 @@ def pay_view(invoice_id):
 
 @cashier_bp.route('/api/pay/<int:invoice_id>', methods=['POST'])
 @role_required(Role.CASHIER)
+@handle_api_errors
 def pay_process(invoice_id):
     data = request.get_json(silent=True) or {}
     cash_received = data.get('cash_received')
 
-    try:
-        invoice, change = dao.pay_offline_invoice(invoice_id, cash_received)
-    except LookupError as ex:
-        return {'status': 404, 'err_msg': str(ex)}, 404
-    except ValueError as ex:
-        return {'status': 400, 'err_msg': str(ex)}, 400
-    except Exception as ex:
-        print(ex)
-        return {'status': 500, 'err_msg': dao.SYSTEM_ERROR_MSG}, 500
-
+    invoice, change = dao.pay_offline_invoice(invoice_id, cash_received)
     return {
         'status': 200,
         'invoice_id': invoice.id,

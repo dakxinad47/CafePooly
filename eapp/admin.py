@@ -191,11 +191,58 @@ class AddStaffView(AdminBaseView):
 class StatsView(AdminBaseView):
     @expose('/')
     def index(self):
-        return self.render('admin/stats.html',
-                           revenue_by_dishes=dao.stats_revenue_by_dishes(kw=request.args.get('kw')),
-                           revenue_by_time=dao.stats_revenue_by_time(time=request.args.get('time', 'month'),
-                                                                     year=request.args.get('year')))
+        tab = request.args.get('tab', 'dish')
+        if tab not in ('dish', 'time'):
+            tab = 'dish'
 
+        kw = request.args.get('kw', '').strip()
+        time_unit = request.args.get('time', 'month')
+        if time_unit not in ('day', 'month', 'year'):
+            time_unit = 'month'
+        year = request.args.get('year', '').strip()
+
+        if tab == 'time':
+            sort_by = request.args.get('sort', 'time')
+            if sort_by not in ('time', 'revenue'):
+                sort_by = 'time'
+            order = request.args.get('order', 'asc')
+            if order not in ('asc', 'desc'):
+                order = 'asc'
+        else:
+            sort_by = request.args.get('sort', 'revenue')
+            if sort_by not in ('id', 'quantity', 'revenue'):
+                sort_by = 'revenue'
+            order = request.args.get('order', 'desc')
+            if order not in ('asc', 'desc'):
+                order = 'desc'
+
+        revenue_by_dishes = (
+            dao.stats_revenue_by_dishes(kw=kw or None, sort_by=sort_by, order=order)
+            if tab == 'dish'
+            else []
+        )
+        revenue_by_time = (
+            dao.stats_revenue_by_time(
+                time=time_unit,
+                year=year or None,
+                sort_by=sort_by,
+                order=order,
+            )
+            if tab == 'time'
+            else []
+        )
+
+        return self.render(
+            'admin/stats.html',
+            tab=tab,
+            kw=kw,
+            time_unit=time_unit,
+            year=year,
+            sort_by=sort_by,
+            order=order,
+            revenue_by_dishes=revenue_by_dishes,
+            revenue_by_time=revenue_by_time,
+        )
 
 class LogoutView(BaseView):
     def is_accessible(self):

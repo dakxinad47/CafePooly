@@ -14,7 +14,8 @@
 
 <body>
 {# Giao diện riêng cho nhân viên: không có giỏ hàng, không có menu loại đồ uống #}
-{% set role_names = {'MANAGER': 'Quản lý', 'CASHIER': 'Thu ngân', 'SERVICE_STAFF': 'Phục vụ', 'WAREHOUSE_STAFF': 'Nhân viên kho'} %}
+{% set role_names = {'MANAGER': 'Quản lý', 'CASHIER': 'Thu ngân', 'SERVICE_STAFF': 'Phục vụ', 'WAREHOUSE_STAFF': 'Nhân
+viên kho'} %}
 <nav class="navbar navbar-expand-sm bg-brand navbar-dark">
     <div class="container-fluid">
         <span class="navbar-brand">CAFE POOLY</span>
@@ -23,10 +24,18 @@
             {% block nav %}{% endblock %}
         </ul>
 
-        <ul class="navbar-nav">
+        <ul class="navbar-nav align-items-center">
             {% if current_user.is_authenticated %}
-            <li class="nav-item"><span class="nav-link">{{ current_user.name }}
-                ({{ role_names[current_user.role.name] }})</span></li>
+            <li class="nav-item">
+                <span class="nav-link d-flex align-items-center">
+                    {% if current_user.avatar is defined and current_user.avatar %}
+                    <img src="{{ current_user.avatar }}" alt="{{ current_user.name }}"
+                         width="30" height="30" class="rounded-circle me-2"
+                         style="object-fit: cover;">
+                    {% endif %}
+                    {{ current_user.name }} ({{ role_names[current_user.role.name] }})
+                </span>
+            </li>
             <li class="nav-item"><a class="nav-link" href="/logout">Đăng xuất</a></li>
             {% endif %}
         </ul>
