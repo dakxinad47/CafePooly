@@ -3,7 +3,7 @@
 {% block title %}Đăng Ký{% endblock %}
 
 {% block content %}
-<h1 class="text-center text-danger">Đăng Ký Người Dùng</h1>
+<h1 class="text-center text-danger">Đăng Ký Khách Hàng</h1>
 
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% if messages %}
@@ -13,7 +13,7 @@
   {% endif %}
 {% endwith %}
 
-<form method="post" action="/register" enctype="multipart/form-data">
+<form method="post" action="/register">
     <div class="form-floating mb-3 mt-3">
         <input type="text" class="form-control" id="name" placeholder="Nhập họ tên" name="name" required>
         <label for="name">Họ Tên</label>
@@ -31,8 +31,12 @@
         <label for="confirm">Xác nhận mật khẩu</label>
     </div>
     <div class="form-floating mb-3 mt-3">
-        <input type="file" class="form-control" id="avatar" placeholder="Ảnh đại diện" name="avatar">
-        <label for="avatar">Ảnh đại diện</label>
+        <input type="tel" class="form-control" id="phone" placeholder="Số điện thoại" name="phone" required>
+        <label for="phone">Số điện thoại</label>
+    </div>
+    <div class="form-floating mb-3 mt-3">
+        <input type="text" class="form-control" id="address" placeholder="Địa chỉ" name="address">
+        <label for="address">Địa chỉ (không bắt buộc)</label>
     </div>
     <div class="form-floating mb-3 mt-3">
         <button class="btn btn-danger">Đăng Ký</button>

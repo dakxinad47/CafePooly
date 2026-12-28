@@ -16,15 +16,22 @@ from eapp.models import (
     Food,
     Invoice,
     InvoiceDetails,
+    Manager,
     OfflineInvoice,
     OnlineInvoice,
     Policy,
+    Role,
     ServiceStaff,
     Staff,
+    WarehouseStaff,
 )
 
-
-SYSTEM_ERROR_MSG = 'Lỗi hệ thống, vui lòng thử lại sau!'
+_ROLE_CLASS = {
+    Role.MANAGER: Manager,
+    Role.CASHIER: Cashier,
+    Role.SERVICE_STAFF: ServiceStaff,
+    Role.WAREHOUSE_STAFF: WarehouseStaff,
+}
 
 
 def load_category():
@@ -90,22 +97,122 @@ def authenticate(username, password):
             or Customer.query.filter(Customer.username == username, Customer.password == password).first())
 
 
-def check_existing_username(username):
+def check_existing_username(username, exclude_staff_id=None):
     if not username:
         return None
     username = username.strip()
-    return (Staff.query.filter(Staff.username == username).first()
-            or Customer.query.filter(Customer.username == username).first())
+
+    staff_q = Staff.query.filter(Staff.username == username)
+    if exclude_staff_id is not None:
+        staff_q = staff_q.filter(Staff.id != int(exclude_staff_id))
+
+    return staff_q.first() or Customer.query.filter(Customer.username == username).first()
 
 
-def add_staff(name, username, password, avatar):
-    password = str(hashlib.md5(password.strip().encode('utf-8')).hexdigest())
+def load_staff(kw=None, role=None):
+    """Danh sách nhân viên, hỗ trợ tìm theo tên/username và lọc theo vai trò."""
+    query = Staff.query
 
-    u = ServiceStaff(name=name, username=username.strip(), password=password)
+    if kw:
+        kw = kw.strip()
+        query = query.filter(Staff.name.contains(kw) | Staff.username.contains(kw))
+
+    if role:
+        try:
+            role_enum = role if isinstance(role, Role) else Role[role]
+            query = query.filter(Staff.role == role_enum)
+        except KeyError:
+            return []
+
+    return query.order_by(Staff.id.asc()).all()
+
+
+def get_staff_by_id(staff_id):
+    try:
+        return db.session.get(Staff, int(staff_id))
+    except (TypeError, ValueError):
+        return None
+
+
+def add_staff(name, username, password, role, avatar=None):
+    """Chỉ Manager gọi hàm này để tạo tài khoản nhân viên."""
+    name = (name or '').strip()
+    username = (username or '').strip()
+    if not name or not username or not password:
+        raise ValueError('Vui lòng nhập đầy đủ họ tên, tên đăng nhập và mật khẩu!')
+
+    role_enum = _parse_role(role)
+    pw_hash = hashlib.md5(password.strip().encode('utf-8')).hexdigest()
+
+    staff_cls = _ROLE_CLASS[role_enum]
+    u = staff_cls(name=name, username=username, password=pw_hash)
 
     if avatar and getattr(avatar, 'filename', None):
         res = cloudinary.uploader.upload(avatar)
         u.avatar = res['secure_url']
+
+    db.session.add(u)
+    db.session.commit()
+    return u
+
+
+def update_staff(staff_id, name, username, role, password=None, avatar=None):
+    """Cập nhật nhân viên. Để trống mật khẩu nếu không muốn đổi."""
+    staff = get_staff_by_id(staff_id)
+    if not staff:
+        raise LookupError('Không tìm thấy nhân viên!')
+
+    name = (name or '').strip()
+    username = (username or '').strip()
+    if not name or not username:
+        raise ValueError('Họ tên và tên đăng nhập không được để trống!')
+
+    if check_existing_username(username, exclude_staff_id=staff.id):
+        raise ValueError(f'Username "{username}" đã tồn tại!')
+
+    role_enum = _parse_role(role)
+    if current_user.is_authenticated and staff.id == current_user.id and role_enum != Role.MANAGER:
+        raise ValueError('Không thể tự hạ vai trò Quản lý của chính mình!')
+
+    old_role = staff.role
+    try:
+        staff.name = name
+        staff.username = username
+
+        if password:
+            staff.password = hashlib.md5(password.strip().encode('utf-8')).hexdigest()
+
+        if avatar and getattr(avatar, 'filename', None):
+            res = cloudinary.uploader.upload(avatar)
+            staff.avatar = res['secure_url']
+
+        db.session.flush()
+        # Cập nhật role trực tiếp trên bảng để tránh cảnh báo đổi lớp polymorphic của SQLAlchemy
+        if role_enum != old_role:
+            db.session.execute(
+                Staff.__table__.update().where(Staff.id == staff.id).values(role=role_enum)
+            )
+
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+
+    return staff
+
+
+def check_existing_phone(phone):
+    if not phone:
+        return None
+    return Customer.query.filter(Customer.phone == phone.strip()).first()
+
+
+def add_customer(username, name, password, address, phone):
+    """Dùng cho trang /register công khai — ai cũng đăng ký được tài khoản Khách hàng."""
+    password = str(hashlib.md5(password.strip().encode('utf-8')).hexdigest())
+
+    u = Customer(username=username.strip(), name=name, password=password,
+                address=address, phone=phone.strip() if phone else phone)
 
     db.session.add(u)
     db.session.commit()
@@ -144,59 +251,6 @@ def get_service_fee():
     """Phí phục vụ áp cho hóa đơn offline, lấy từ bảng Policy."""
     policy = get_policy()
     return float(policy.service_fee) if policy and policy.service_fee else 0.0
-
-
-# ===== Giỏ hàng (session, trước khi đặt hàng online) =====
-def add_to_cart(cart, dish_id):
-    """Thêm 1 món vào giỏ (hoặc +1 nếu đã có). Món hết bán -> LookupError (404).
-    Vượt Policy.max_quantity -> ValueError (400)."""
-    dish = get_dish_by_id(dish_id)
-    if not dish or not dish.available:
-        raise LookupError('Món này hiện không có sẵn!')
-
-    cart = cart or {}
-    dish_key = str(dish.id)
-    quantity = cart[dish_key]['quantity'] + 1 if dish_key in cart else 1
-
-    other_total = sum(c['quantity'] for k, c in cart.items() if k != dish_key)
-    max_quantity = get_max_quantity()
-    if other_total + quantity > max_quantity:
-        raise ValueError(f'Tổng số món mỗi đơn tối đa {max_quantity} phần!')
-
-    cart[dish_key] = {'id': dish.id, 'name': dish.name, 'price': dish.price, 'quantity': quantity}
-    return cart
-
-
-def update_cart_quantity(cart, dish_id, quantity):
-    """Sửa số lượng 1 món trong giỏ. Số lượng sai hoặc vượt mức -> ValueError (400)."""
-    if not cart or dish_id not in cart:
-        return cart
-
-    if isinstance(quantity, bool):
-        raise ValueError('Số lượng không hợp lệ!')
-    try:
-        quantity = int(quantity)
-    except (TypeError, ValueError):
-        raise ValueError('Số lượng không hợp lệ!')
-    if quantity < 1:
-        raise ValueError('Số lượng phải lớn hơn 0!')
-
-    other_total = sum(c['quantity'] for k, c in cart.items() if k != dish_id)
-    max_quantity = get_max_quantity()
-    if other_total + quantity > max_quantity:
-        raise ValueError(
-            f'Tổng số món mỗi đơn tối đa {max_quantity} phần '
-            f'(món này tối đa {max(0, max_quantity - other_total)} phần)!'
-        )
-
-    cart[dish_id]['quantity'] = quantity
-    return cart
-
-
-def remove_from_cart(cart, dish_id):
-    if cart and dish_id in cart:
-        del cart[dish_id]
-    return cart
 
 
 # ===== Dựng hóa đơn dùng chung (Online & Offline) =====
@@ -405,31 +459,21 @@ def pay_offline_invoice(invoice_id, cash_received):
 
 
 # ===== Thống kê doanh thu =====
-def stats_revenue_by_dishes(kw=None, sort_by='revenue', order='desc'):
-    """Thống kê từng món (chỉ tính hóa đơn đã thanh toán): (id, name, total_qty, total_revenue)."""
-    total_qty = func.sum(InvoiceDetails.quantity)
-    total_revenue = func.sum(InvoiceDetails.total)
-
-    query = (db.session.query(Dish.id, Dish.name, total_qty, total_revenue)
+def stats_revenue_by_dishes(kw=None):
+    """Doanh thu từng món (chỉ tính hóa đơn đã thanh toán)."""
+    query = (db.session.query(Dish.id, Dish.name, func.sum(InvoiceDetails.total))
              .join(InvoiceDetails, InvoiceDetails.dish_id == Dish.id)
              .join(Invoice, Invoice.id == InvoiceDetails.invoice_id)
              .filter(Invoice.paid == True))
     if kw:
         query = query.filter(Dish.name.contains(kw))
 
-    sort_map = {
-        'id': Dish.id,
-        'quantity': total_qty,
-        'revenue': total_revenue,
-    }
-    sort_col = sort_map.get(sort_by, total_revenue)
-    direction = sort_col.asc() if order == 'asc' else sort_col.desc()
-
-    return query.group_by(Dish.id, Dish.name).order_by(direction, Dish.id.asc()).all()
+    return (query.group_by(Dish.id, Dish.name)
+            .order_by(func.sum(InvoiceDetails.total).desc()).all())
 
 
-def stats_revenue_by_time(time='month', year=None, sort_by='time', order='asc'):
-    """Doanh thu theo ngày / tháng / năm. `time`, `sort_by`, `order` đều kiểm tra whitelist."""
+def stats_revenue_by_time(time='month', year=None):
+    """Doanh thu theo ngày / tháng / năm. `time` chỉ nhận 3 giá trị này (tránh chèn SQL)."""
     try:
         year = int(year) if year else date.today().year
     except (TypeError, ValueError):
@@ -442,12 +486,11 @@ def stats_revenue_by_time(time='month', year=None, sort_by='time', order='asc'):
     else:
         time, key = 'month', extract('month', Invoice.date)
 
-    total_revenue = func.sum(Invoice.total)
-    query = db.session.query(key, total_revenue).filter(Invoice.paid == True)
+    query = db.session.query(key, func.sum(Invoice.total)).filter(Invoice.paid == True)
     if time != 'year':
         query = query.filter(extract('year', Invoice.date) == year)
 
-    sort_col = total_revenue if sort_by == 'revenue' else key
-    direction = sort_col.desc() if order == 'desc' else sort_col.asc()
+    return query.group_by(key).order_by(key).all()
 
-    return query.group_by(key).order_by(direction).all()
+
+

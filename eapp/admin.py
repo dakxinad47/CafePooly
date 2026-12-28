@@ -1,6 +1,6 @@
 from datetime import date
 
-from flask import redirect, request, url_for
+from flask import flash, redirect, request, url_for
 from flask_admin import Admin, AdminIndexView, BaseView, expose
 from flask_admin.contrib.sqla import ModelView
 from flask_login import current_user, logout_user
@@ -110,54 +110,91 @@ class GRNView(WarehouseModelView):
         model.staff_id = current_user.id
 
 
+class AddStaffView(AdminBaseView):
+    """Quản lý nhân viên: xem danh sách, tìm kiếm, thêm, sửa, xóa (chỉ Manager)."""
+
+    @expose('/', methods=['GET', 'POST'])
+    def index(self):
+        if request.method == 'POST':
+            name = request.form.get('name', '').strip()
+            username = request.form.get('username', '').strip()
+            password = request.form.get('password', '')
+            confirm = request.form.get('confirm', '')
+            role = request.form.get('role', '')
+
+            if not password or not confirm or password != confirm:
+                flash('Mật khẩu không khớp!', 'danger')
+            elif dao.check_existing_username(username):
+                flash(f'Username "{username}" đã tồn tại!', 'danger')
+            else:
+                try:
+                    dao.add_staff(
+                        name=name,
+                        username=username,
+                        password=password,
+                        role=role,
+                        avatar=request.files.get('avatar'),
+                    )
+                    flash('Thêm nhân viên thành công!', 'success')
+                    return redirect(url_for('.index'))
+                except ValueError as ex:
+                    flash(str(ex), 'danger')
+                except Exception as ex:
+                    flash('Thêm nhân viên thất bại do: ' + str(ex), 'danger')
+
+        kw = request.args.get('kw', '').strip()
+        role_filter = request.args.get('role', '').strip()
+        edit_id = request.args.get('edit')
+        editing_staff = dao.get_staff_by_id(edit_id) if edit_id else None
+
+        return self.render(
+            'admin/add_staff.html',
+            staffs=dao.load_staff(kw=kw or None, role=role_filter or None),
+            roles=Role,
+            kw=kw,
+            role_filter=role_filter,
+            editing_staff=editing_staff,
+        )
+
+    @expose('/edit/<int:staff_id>', methods=['POST'])
+    def edit(self, staff_id):
+        name = request.form.get('name', '').strip()
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '')
+        confirm = request.form.get('confirm', '')
+        role = request.form.get('role', '')
+
+        if password or confirm:
+            if password != confirm:
+                flash('Mật khẩu xác nhận không khớp!', 'danger')
+                return redirect(url_for('.index', edit=staff_id))
+
+        try:
+            dao.update_staff(
+                staff_id=staff_id,
+                name=name,
+                username=username,
+                role=role,
+                password=password or None,
+                avatar=request.files.get('avatar'),
+            )
+            flash('Cập nhật nhân viên thành công!', 'success')
+            return redirect(url_for('.index'))
+        except (LookupError, ValueError) as ex:
+            flash(str(ex), 'danger')
+            return redirect(url_for('.index', edit=staff_id))
+        except Exception as ex:
+            flash('Cập nhật nhân viên thất bại do: ' + str(ex), 'danger')
+            return redirect(url_for('.index', edit=staff_id))
+
+
 class StatsView(AdminBaseView):
     @expose('/')
     def index(self):
-        tab = request.args.get('tab', 'dish')
-        if tab not in ('dish', 'time'):
-            tab = 'dish'
-
-        kw = request.args.get('kw', '').strip()
-        time_unit = request.args.get('time', 'month')
-        if time_unit not in ('day', 'month', 'year'):
-            time_unit = 'month'
-        year = request.args.get('year', '').strip()
-
-        if tab == 'time':
-            sort_by = request.args.get('sort', 'time')
-            if sort_by not in ('time', 'revenue'):
-                sort_by = 'time'
-            order = request.args.get('order', 'asc')
-            if order not in ('asc', 'desc'):
-                order = 'asc'
-        else:
-            sort_by = request.args.get('sort', 'revenue')
-            if sort_by not in ('id', 'quantity', 'revenue'):
-                sort_by = 'revenue'
-            order = request.args.get('order', 'desc')
-            if order not in ('asc', 'desc'):
-                order = 'desc'
-
-        revenue_by_dishes = (
-            dao.stats_revenue_by_dishes(kw=kw or None, sort_by=sort_by, order=order)
-            if tab == 'dish' else []
-        )
-        revenue_by_time = (
-            dao.stats_revenue_by_time(time=time_unit, year=year or None, sort_by=sort_by, order=order)
-            if tab == 'time' else []
-        )
-
-        return self.render(
-            'admin/stats.html',
-            tab=tab,
-            kw=kw,
-            time_unit=time_unit,
-            year=year,
-            sort_by=sort_by,
-            order=order,
-            revenue_by_dishes=revenue_by_dishes,
-            revenue_by_time=revenue_by_time,
-        )
+        return self.render('admin/stats.html',
+                           revenue_by_dishes=dao.stats_revenue_by_dishes(kw=request.args.get('kw')),
+                           revenue_by_time=dao.stats_revenue_by_time(time=request.args.get('time', 'month'),
+                                                                     year=request.args.get('year')))
 
 
 class LogoutView(BaseView):
@@ -177,7 +214,8 @@ admin.add_view(AdminModelView(DrinkCategory, db.session, name='Loại đồ uố
 admin.add_view(AdminModelView(DrinkRecipe, db.session, name='Công thức', category='Thực đơn'))
 admin.add_view(GoodsView(Goods, db.session, name='Tồn kho', category='Kho'))
 admin.add_view(GRNView(GoodsReceiptNote, db.session, name='Phiếu nhập hàng', category='Kho'))
-admin.add_view(PolicyView(Policy, db.session, name='Quy định'))
+admin.add_view(PolicyView(Policy, db.session))
 # BaseView (view thường)
+admin.add_view(AddStaffView(name='Thêm nhân viên', endpoint='add-staff'))
 admin.add_view(StatsView(name='Thống kê - Báo cáo', endpoint='stats'))
 admin.add_view(LogoutView(name='Đăng xuất', endpoint='logout'))

@@ -258,18 +258,21 @@ class GRNDetails(BaseModel):
 # ==================== INVOICE & INVOICE DETAILS ====================
 
 class Invoice(BaseModel):
+    """
+    Bảng cha (Joined Table Inheritance): chỉ chứa cột DÙNG CHUNG cho cả hóa
+    đơn offline lẫn online. staff_id/customer_id KHÔNG còn nằm ở đây nữa —
+    mỗi loại có bảng riêng (OfflineInvoice/OnlineInvoice bên dưới), tránh
+    tình trạng 1 bảng có 2 cột luôn phải NULL chéo nhau.
+    """
     __tablename__ = 'invoice'
 
     paid = Column(Boolean, default=False)
     date = Column(Date, default=date.today)
     total = Column(Float, default=0)
 
-    # Cột định danh kiểu con (bắt buộc cho single-table inheritance) — khớp với
+    # Cột định danh kiểu con (bắt buộc cho polymorphic mapping) — khớp với
     # ô "type : int" trên class diagram. Giá trị lấy từ InvoiceType ở trên.
     type = Column(Integer, nullable=False)
-
-    staff_id = Column(Integer, ForeignKey('staff.id'), nullable=True)            # dùng cho OfflineInvoice
-    customer_id = Column(Integer, ForeignKey('customer.id'), nullable=True)     # dùng cho OnlineInvoice
 
     invoice_details = relationship("InvoiceDetails", backref="invoice", lazy=True)
 
@@ -287,15 +290,24 @@ class Invoice(BaseModel):
 
 
 class OfflineInvoice(Invoice):
+    """Bảng riêng của OfflineInvoice — chỉ chứa cột đặc thù: staff_id (bắt buộc NOT NULL)."""
+    __tablename__ = 'offline_invoice'
     __mapper_args__ = {'polymorphic_identity': InvoiceType.OFFLINE}
+
+    id = Column(Integer, ForeignKey('invoice.id'), primary_key=True)
+    staff_id = Column(Integer, ForeignKey('staff.id'), nullable=False)
 
     def tinh_tien_thua(self, tien_nhap):
         return tien_nhap - self.total
 
 
 class OnlineInvoice(Invoice):
+    """Bảng riêng của OnlineInvoice — chỉ chứa cột đặc thù: customer_id (bắt buộc NOT NULL), shipped."""
+    __tablename__ = 'online_invoice'
     __mapper_args__ = {'polymorphic_identity': InvoiceType.ONLINE}
 
+    id = Column(Integer, ForeignKey('invoice.id'), primary_key=True)
+    customer_id = Column(Integer, ForeignKey('customer.id'), nullable=False)
     shipped = Column(Boolean, default=False)
 
 
