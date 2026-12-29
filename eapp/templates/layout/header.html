@@ -26,7 +26,8 @@
                 <li class="nav-item">
                     <a class="nav-link text-warning" href="{{ home_url(current_user) }}">
                         {% if current_user.avatar is defined and current_user.avatar %}
-                                                <img src="{{ current_user.avatar }}" width="30" height="30" class="rounded-circle" style="object-fit: cover;"/>
+                        <img src="{{ current_user.avatar }}" width="30" height="30" class="rounded-circle"
+                             style="object-fit: cover;"/>
                         {% endif %}
                         Chào {{ current_user.name }}
                     </a>
@@ -45,7 +46,7 @@
                 </li>
                 {% else %}
                 <li class="nav-item">
-                                        <a class="nav-link" href="/login">&#129429;Đăng Nhập</a>
+                    <a class="nav-link" href="/login">&#129429;Đăng Nhập</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="/register">&#128005;Đăng Ký</a>
@@ -54,14 +55,16 @@
 
                 {% if current_user.is_authenticated %}
                 <li class="nav-item">
-                    <a class="nav-link text-danger" href="/cart">&#x1F6D2;<span class="badge cart-counter">{{ carts.total_quantity }}</span> </a>
+                    <a class="nav-link text-danger" href="/cart">&#x1F6D2;<span class="badge cart-counter">{{ carts.total_quantity }}</span>
+                    </a>
                 </li>
                 {% endif %}
             </ul>
 
-            {% if current_user.is_authenticated %}
+            {% if current_user.is_authenticated and request.endpoint != 'cart_view' %}
             <form class="d-flex" method="get" action="{{ '/food' if request.endpoint == 'food' else '/menu' }}">
-                <input class="form-control me-2" type="text" placeholder="Tìm Kiếm Sản Phẩm..." name="kw" value="{{ request.args.get('kw', '') }}"/>
+                <input class="form-control me-2" type="text" placeholder="Tìm Kiếm Sản Phẩm..." name="kw"
+                       value="{{ request.args.get('kw', '') }}"/>
                 <button class="btn btn-primary" type="submit">Search</button>
             </form>
             {% endif %}

@@ -47,6 +47,7 @@
                     <table class="table table-sm table-bordered">
                         <thead class="thead-light">
                         <tr>
+                            <th>STT</th>
                             <th>Nguyên liệu</th>
                             <th>Đơn vị</th>
                             <th class="text-right">SL nhập</th>
@@ -55,7 +56,7 @@
                         </thead>
                         <tbody id="grn-body">
                         <tr id="grn-empty">
-                            <td colspan="4" class="text-center text-muted">Chưa có nguyên liệu nào.</td>
+                            <td colspan="5" class="text-center text-muted">Chưa có nguyên liệu nào.</td>
                         </tr>
                         </tbody>
                     </table>
@@ -84,6 +85,7 @@
                         <table class="table table-sm mb-0">
                             <thead>
                             <tr>
+                                <th>STT</th>
                                 <th>Tên nguyên liệu</th>
                                 <th>Đơn vị</th>
                                 <th class="text-right">Số lượng</th>
@@ -92,6 +94,7 @@
                             <tbody>
                             {% for d in p.grn_details %}
                             <tr>
+                                <td>{{ loop.index }}</td>
                                 <td>{{ d.goods.name if d.goods else '-' }}</td>
                                 <td>{{ d.goods.unit if d.goods else '-' }}</td>
                                 <td class="text-right">{{ d.imported_quantity }}</td>
@@ -128,6 +131,14 @@
         }
     }
 
+    function updateGrnStt() {
+        const rows = bodyEl.querySelectorAll('tr:not(#grn-empty)');
+        rows.forEach((row, index) => {
+            const cell = row.querySelector('.grn-stt');
+            if (cell) cell.textContent = index + 1;
+        });
+    }
+
     goodsSelect.addEventListener('change', function () {
         const opt = goodsSelect.options[goodsSelect.selectedIndex];
         unitInput.value = opt ? (opt.dataset.unit || '') : '';
@@ -153,6 +164,7 @@
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
+            <td class="grn-stt"></td>
             <td>
                 ${opt.dataset.name}
                 <input type="hidden" name="goods_id[]" value="${goodsSelect.value}">
@@ -169,11 +181,14 @@
         tr.querySelector('button').onclick = function () {
             tr.remove();
             if (bodyEl.querySelectorAll('tr').length === 0) {
-                bodyEl.innerHTML = '<tr id="grn-empty"><td colspan="4" class="text-center text-muted">Chưa có nguyên liệu nào.</td></tr>';
+                bodyEl.innerHTML = '<tr id="grn-empty"><td colspan="5" class="text-center text-muted">Chưa có nguyên liệu nào.</td></tr>';
+            } else {
+                updateGrnStt();
             }
         };
 
         bodyEl.appendChild(tr);
+        updateGrnStt();
         qtyInput.value = '';
         showErr('');
     });

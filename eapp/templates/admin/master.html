@@ -1,0 +1,27 @@
+{% extends admin_base_template %}
+
+{% block access_control %}
+{% if current_user.is_authenticated %}
+{% set role_names = {
+    'MANAGER': 'Quản lý',
+    'CASHIER': 'Thu ngân',
+    'SERVICE_STAFF': 'Phục vụ',
+    'WAREHOUSE_STAFF': 'Nhân viên kho'
+} %}
+<ul class="navbar-nav ml-auto align-items-center">
+    <li class="nav-item">
+        <span class="nav-link text-light d-flex align-items-center">
+            {% if current_user.avatar is defined and current_user.avatar %}
+            <img src="{{ current_user.avatar }}" alt="{{ current_user.name }}"
+                 width="30" height="30" class="rounded-circle mr-2"
+                 style="object-fit: cover;">
+            {% endif %}
+            {{ current_user.name }}
+            {% if current_user.role is defined %}
+                ({{ role_names.get(current_user.role.name, current_user.role.name) }})
+            {% endif %}
+        </span>
+    </li>
+</ul>
+{% endif %}
+{% endblock %}

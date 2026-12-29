@@ -2,16 +2,16 @@
 
 {% block body %}
 {% set role_labels = {
-'MANAGER': 'Quản lý',
-'CASHIER': 'Thu ngân',
-'SERVICE_STAFF': 'Phục vụ',
-'WAREHOUSE_STAFF': 'Nhân viên kho'
+    'MANAGER': 'Quản lý',
+    'CASHIER': 'Thu ngân',
+    'SERVICE_STAFF': 'Phục vụ',
+    'WAREHOUSE_STAFF': 'Nhân viên kho'
 } %}
 {% set role_badges = {
-'MANAGER': 'badge-danger',
-'CASHIER': 'badge-primary',
-'SERVICE_STAFF': 'badge-success',
-'WAREHOUSE_STAFF': 'badge-warning'
+    'MANAGER': 'badge-danger',
+    'CASHIER': 'badge-primary',
+    'SERVICE_STAFF': 'badge-success',
+    'WAREHOUSE_STAFF': 'badge-warning'
 } %}
 
 <div class="row mt-2">
@@ -50,8 +50,7 @@
 
                     <div class="form-group">
                         <label for="password">
-                            Mật khẩu {% if editing_staff %}<small class="text-muted">(để trống nếu không đổi)</small>{%
-                            endif %}
+                            Mật khẩu {% if editing_staff %}<small class="text-muted">(để trống nếu không đổi)</small>{% endif %}
                         </label>
                         <input type="password" class="form-control" id="password" name="password"
                                {% if not editing_staff %}required{% endif %}>
@@ -68,7 +67,7 @@
                         <select class="form-control" id="role" name="role" required>
                             {% for r in roles %}
                             <option value="{{ r.name }}"
-                                    {% if editing_staff and editing_staff.role== r %}selected{% endif %}>
+                                    {% if editing_staff and editing_staff.role == r %}selected{% endif %}>
                                 {{ role_labels.get(r.name, r.name) }} ({{ r.name }})
                             </option>
                             {% endfor %}
@@ -110,7 +109,7 @@
                         <select class="form-control form-control-sm" name="role">
                             <option value="">-- Tất cả vai trò --</option>
                             {% for r in roles %}
-                            <option value="{{ r.name }}" {% if role_filter== r.name %}selected{% endif %}>
+                            <option value="{{ r.name }}" {% if role_filter == r.name %}selected{% endif %}>
                                 {{ role_labels.get(r.name, r.name) }}
                             </option>
                             {% endfor %}
@@ -135,7 +134,7 @@
                         </thead>
                         <tbody>
                         {% for s in staffs %}
-                        <tr {% if editing_staff and editing_staff.id== s.id %}class="table-info" {% endif %}>
+                        <tr {% if editing_staff and editing_staff.id == s.id %}class="table-info"{% endif %}>
                             <td class="align-middle">{{ s.id }}</td>
                             <td class="align-middle">
                                 <div class="d-flex align-items-center">

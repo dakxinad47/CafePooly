@@ -25,12 +25,16 @@ if (box) {
         const body = document.getElementById('order-body');
         body.innerHTML = '';
         let subtotal = 0;
+        let stt = 1;
 
         for (const id in order) {
             const line = order[id];
             subtotal += line.price * line.quantity;
 
             const tr = document.createElement('tr');
+
+            const sttCell = document.createElement('td');
+            sttCell.textContent = stt++;
 
             const name = document.createElement('td');
             name.textContent = line.name;
@@ -83,7 +87,7 @@ if (box) {
             };
             delCell.appendChild(del);
 
-            tr.append(name, unitCell, priceCell, qtyCell, amount, delCell);
+            tr.append(sttCell, name, unitCell, priceCell, qtyCell, amount, delCell);
             body.appendChild(tr);
         }
 
