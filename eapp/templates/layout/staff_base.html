@@ -7,6 +7,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
           integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
     <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/logo.css') }}" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
             crossorigin="anonymous"></script>
@@ -18,7 +19,7 @@
 viên kho'} %}
 <nav class="navbar navbar-expand-sm bg-brand navbar-dark">
     <div class="container-fluid">
-        <span class="navbar-brand">CAFE POOLY</span>
+        <a class="navbar-brand logo" href="{{ home_url(current_user) }}">CafePooly</a>
 
         <ul class="navbar-nav me-auto">
             {% block nav %}{% endblock %}

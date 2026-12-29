@@ -30,16 +30,6 @@ body {
     color: var(--accent);
 }
 
-/* ===== Logo CAFE POOLY (h2.nav-link nằm trong navbar-brand) ===== */
-.navbar .navbar-brand .nav-link {
-    color: var(--bg);
-    transition: color .2s;
-}
-
-.navbar .navbar-brand:hover .nav-link {
-    color: var(--accent);
-}
-
 .cart-counter {
     background-color: var(--accent) !important;
     color: var(--text);

@@ -25,6 +25,8 @@ class RoleMixin:
     def inaccessible_callback(self, name, **kwargs):
         return redirect(url_for('login_view', next=request.path))
 
+    extra_css = ['/static/css/logo.css']
+
 
 class MyAdminIndexView(RoleMixin, AdminIndexView):
     allowed_roles = (Role.MANAGER, Role.WAREHOUSE_STAFF)
@@ -34,7 +36,7 @@ class MyAdminIndexView(RoleMixin, AdminIndexView):
         return self.render('admin/index.html', stats=dao.count_dish_by_category())
 
 
-admin = Admin(app=app, name='CAFE POOLY', index_view=MyAdminIndexView())
+admin = Admin(app=app, name='CafePooly', index_view=MyAdminIndexView())
 
 
 class AdminModelView(RoleMixin, ModelView):

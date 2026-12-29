@@ -60,8 +60,7 @@ a:focus-visible {
 }
 
 .logo {
-    font: 800 1.5rem "Bricolage Grotesque", sans-serif;
-    margin-right: auto;
+    margin-right: auto;     /* đẩy các liên kết còn lại sang phải; kích thước logo ở logo.css */
 }
 
 .btn {

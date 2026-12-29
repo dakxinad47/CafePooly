@@ -6,6 +6,7 @@
     <title>CafePooly - Cà phê và món ăn nhẹ</title>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap"
           rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/logo.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/home.css') }}" rel="stylesheet">
 </head>
 <body>
@@ -109,8 +110,7 @@
 </main>
 
 <footer>
-    <div class="wrap">CafePooly</div>
+    <div class="wrap"><a class="logo" href="/">CafePooly</a></div>
 </footer>
 </body>
 </html>
-
