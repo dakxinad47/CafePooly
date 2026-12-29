@@ -1,8 +1,16 @@
 import math
 
-from flask import render_template, request
+from flask import redirect, render_template, request, url_for
+from flask_login import current_user
 
 from eapp import app, dao
+
+
+def _require_login():
+    """Phải đăng nhập mới xem được thực đơn đầy đủ (khách chỉ thấy trang giới thiệu ở '/')."""
+    if not current_user.is_authenticated:
+        return redirect(url_for('login_view', next=request.path))
+    return None
 
 
 def show_dishes(title, dish_type=None):
@@ -37,4 +45,15 @@ def index():
 
 @app.route('/menu')
 def menu():
+    guard = _require_login()
+    if guard:
+        return guard
     return show_dishes('Thực đơn')
+
+
+@app.route('/food')
+def food():
+    guard = _require_login()
+    if guard:
+        return guard
+    return show_dishes('Món Ăn', dish_type='food')

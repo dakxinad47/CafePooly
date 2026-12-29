@@ -12,15 +12,17 @@
         <div class="collapse navbar-collapse" id="collapsibleNavbar">
             <ul class="navbar-nav me-auto">
 
+                {% if current_user.is_authenticated %}
                 {% for c in categories %}
                 <li class="nav-item">
-                    <a class="nav-link" href="/?drink_category_id={{ c.id }}">{{ c.name }}</a>
+                    <a class="nav-link" href="/menu?drink_category_id={{ c.id }}">{{ c.name }}</a>
                 </li>
                 {% endfor %}
 
                 <li class="nav-item">
                     <a class="nav-link" href="/food">Món Ăn</a>
                 </li>
+                {% endif %}
 
                 {% if current_user.is_authenticated %}
                 <li class="nav-item">
@@ -52,15 +54,19 @@
                 </li>
                 {% endif %}
 
+                {% if current_user.is_authenticated %}
                 <li class="nav-item">
                     <a class="nav-link text-danger" href="/cart">&#x1F6D2;<span class="badge cart-counter">{{ carts.total_quantity }}</span> </a>
                 </li>
+                {% endif %}
             </ul>
 
-            <form class="d-flex" method="get" action="{{ '/food' if request.endpoint == 'food' else '/' }}">
+            {% if current_user.is_authenticated %}
+            <form class="d-flex" method="get" action="{{ '/food' if request.endpoint == 'food' else '/menu' }}">
                 <input class="form-control me-2" type="text" placeholder="Tìm Kiếm Sản Phẩm..." name="kw" value="{{ request.args.get('kw', '') }}"/>
                 <button class="btn btn-primary" type="submit">Search</button>
             </form>
+            {% endif %}
         </div>
     </div>
 </nav>
