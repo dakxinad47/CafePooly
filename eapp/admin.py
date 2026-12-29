@@ -43,7 +43,7 @@ class AdminModelView(RoleMixin, ModelView):
     pass
 
 
-class WarehouseModelView(AdminModelView):          # quản lý và nhân viên kho cùng dùng
+class WarehouseModelView(AdminModelView):  # quản lý và nhân viên kho cùng dùng
     allowed_roles = (Role.MANAGER, Role.WAREHOUSE_STAFF)
 
 
@@ -57,8 +57,8 @@ class DishView(AdminModelView):
     can_export = True
     edit_modal = True
     page_size = 10
-    form_excluded_columns = ['type', 'invoice_details']     # type do Food/Drink tự gán
-    form_overrides = {'price': FloatField}                  # cột Float có thể không tự hiện trong form
+    form_excluded_columns = ['type', 'invoice_details']  # type do Food/Drink tự gán
+    form_overrides = {'price': FloatField}  # cột Float có thể không tự hiện trong form
 
 
 class FoodView(DishView):
@@ -86,7 +86,8 @@ class GoodsView(AdminBaseView):
                 flash(f'Đã cập nhật tồn kho ({updated} nguyên liệu thay đổi).', 'success')
                 if low_items:
                     flash('Cảnh báo sắp hết hàng: ' + ', '.join(low_items), 'warning')
-                return redirect(url_for('.index', kw=request.args.get('kw', ''), status=request.args.get('status', 'all')))
+                return redirect(
+                    url_for('.index', kw=request.args.get('kw', ''), status=request.args.get('status', 'all')))
             except (LookupError, ValueError) as ex:
                 flash(str(ex), 'danger')
             except Exception as ex:
@@ -98,7 +99,7 @@ class GoodsView(AdminBaseView):
             status = 'all'
 
         all_goods = dao.filter_goods()
-        low_count = sum(1 for g in all_goods if g.stock_quantity <= dao.LOW_STOCK_THRESHOLD)
+        low_count = sum(1 for g in all_goods if g.stock_quantity < dao.LOW_STOCK_THRESHOLD)
         out_count = sum(1 for g in all_goods if g.stock_quantity <= 0)
 
         return self.render(
@@ -262,6 +263,7 @@ class StatsView(AdminBaseView):
         time_unit = request.args.get('time', 'month')
         if time_unit not in ('day', 'month', 'year'):
             time_unit = 'month'
+        month = request.args.get('month', '').strip()
         year = request.args.get('year', '').strip()
 
         if tab == 'time':
@@ -272,15 +274,21 @@ class StatsView(AdminBaseView):
             if order not in ('asc', 'desc'):
                 order = 'asc'
         else:
-            sort_by = request.args.get('sort', 'revenue')
+            sort_by = request.args.get('sort', 'quantity')
             if sort_by not in ('id', 'quantity', 'revenue'):
-                sort_by = 'revenue'
+                sort_by = 'quantity'
             order = request.args.get('order', 'desc')
             if order not in ('asc', 'desc'):
                 order = 'desc'
 
         revenue_by_dishes = (
-            dao.stats_revenue_by_dishes(kw=kw or None, sort_by=sort_by, order=order)
+            dao.stats_revenue_by_dishes(
+                kw=kw or None,
+                sort_by=sort_by,
+                order=order,
+                month=month or None,
+                year=year or None,
+            )
             if tab == 'dish'
             else []
         )
@@ -294,18 +302,22 @@ class StatsView(AdminBaseView):
             if tab == 'time'
             else []
         )
+        total_qty_all = sum((r[2] or 0) for r in revenue_by_dishes)
 
         return self.render(
             'admin/stats.html',
             tab=tab,
             kw=kw,
             time_unit=time_unit,
+            month=month,
             year=year,
             sort_by=sort_by,
             order=order,
             revenue_by_dishes=revenue_by_dishes,
             revenue_by_time=revenue_by_time,
+            total_qty_all=total_qty_all,
         )
+
 
 class LogoutView(BaseView):
     def is_accessible(self):
@@ -329,4 +341,3 @@ admin.add_view(PolicyView(Policy, db.session))
 admin.add_view(AddStaffView(name='Nhân viên', endpoint='add-staff'))
 admin.add_view(StatsView(name='Thống kê - Báo cáo', endpoint='stats'))
 admin.add_view(LogoutView(name='Đăng xuất', endpoint='logout'))
-

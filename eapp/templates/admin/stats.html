@@ -2,6 +2,7 @@
 
 {% block body %}
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 mt-2">
+    <h2 class="mb-0">THỐNG KÊ DOANH THU</h2>
 
     <div class="btn-group" role="group">
         <a href="{{ url_for('.index', tab='dish') }}"
@@ -21,25 +22,40 @@
         <div class="card shadow-sm h-100">
             <div class="card-body">
                 {% if tab == 'dish' %}
-                <h5 class="card-title mb-3">Danh sách theo món</h5>
+                <h5 class="card-title mb-3">
+                    Tỷ lệ món bán chạy
+                    {% if month %}— Tháng {{ month }}{% endif %}
+                    {% if year %} / {{ year }}{% endif %}
+                </h5>
 
                 <form class="mb-3" method="get">
                     <input type="hidden" name="tab" value="dish">
                     <div class="form-row">
-                        <div class="col-sm-5 mb-2">
-                            <input class="form-control" name="kw" placeholder="Tìm tên món..." value="{{ kw }}">
-                        </div>
                         <div class="col-sm-4 mb-2">
-                            <select class="form-control" name="sort">
-                                {% for v, label in [('revenue', 'Theo doanh thu'), ('quantity', 'Theo SL đã bán'), ('id', 'Theo mã món')] %}
+                            <input class="form-control form-control-sm" name="kw" placeholder="Tìm tên món..." value="{{ kw }}">
+                        </div>
+                        <div class="col-sm-2 mb-2">
+                            <select class="form-control form-control-sm" name="month">
+                                <option value="">Cả năm</option>
+                                {% for m in range(1, 13) %}
+                                <option value="{{ m }}" {% if month == (m | string) %}selected{% endif %}>T{{ m }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-2 mb-2">
+                            <input class="form-control form-control-sm" type="number" name="year" placeholder="Năm" value="{{ year }}">
+                        </div>
+                        <div class="col-sm-2 mb-2">
+                            <select class="form-control form-control-sm" name="sort">
+                                {% for v, label in [('quantity', 'SL bán'), ('revenue', 'Doanh thu'), ('id', 'Mã')] %}
                                 <option value="{{ v }}" {% if sort_by == v %}selected{% endif %}>{{ label }}</option>
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="col-sm-3 mb-2">
-                            <select class="form-control" name="order">
-                                <option value="desc" {% if order == 'desc' %}selected{% endif %}>Giảm dần</option>
-                                <option value="asc" {% if order == 'asc' %}selected{% endif %}>Tăng dần</option>
+                        <div class="col-sm-2 mb-2">
+                            <select class="form-control form-control-sm" name="order">
+                                <option value="desc" {% if order == 'desc' %}selected{% endif %}>Giảm</option>
+                                <option value="asc" {% if order == 'asc' %}selected{% endif %}>Tăng</option>
                             </select>
                         </div>
                     </div>
@@ -52,21 +68,22 @@
                         <thead class="thead-light" style="position: sticky; top: 0;">
                         <tr>
                             <th>
-                                <a class="text-dark" href="{{ url_for('.index', tab='dish', kw=kw, sort='id', order='asc' if sort_by == 'id' and order == 'desc' else 'desc') }}">
+                                <a class="text-dark" href="{{ url_for('.index', tab='dish', kw=kw, month=month, year=year, sort='id', order='asc' if sort_by == 'id' and order == 'desc' else 'desc') }}">
                                     Mã {% if sort_by == 'id' %}{{ '▲' if order == 'asc' else '▼' }}{% endif %}
                                 </a>
                             </th>
                             <th>Món</th>
                             <th class="text-right">
-                                <a class="text-dark" href="{{ url_for('.index', tab='dish', kw=kw, sort='quantity', order='asc' if sort_by == 'quantity' and order == 'desc' else 'desc') }}">
-                                    SL đã bán {% if sort_by == 'quantity' %}{{ '▲' if order == 'asc' else '▼' }}{% endif %}
+                                <a class="text-dark" href="{{ url_for('.index', tab='dish', kw=kw, month=month, year=year, sort='quantity', order='asc' if sort_by == 'quantity' and order == 'desc' else 'desc') }}">
+                                    SL bán {% if sort_by == 'quantity' %}{{ '▲' if order == 'asc' else '▼' }}{% endif %}
                                 </a>
                             </th>
                             <th class="text-right">
-                                <a class="text-dark" href="{{ url_for('.index', tab='dish', kw=kw, sort='revenue', order='asc' if sort_by == 'revenue' and order == 'desc' else 'desc') }}">
+                                <a class="text-dark" href="{{ url_for('.index', tab='dish', kw=kw, month=month, year=year, sort='revenue', order='asc' if sort_by == 'revenue' and order == 'desc' else 'desc') }}">
                                     Doanh thu {% if sort_by == 'revenue' %}{{ '▲' if order == 'asc' else '▼' }}{% endif %}
                                 </a>
                             </th>
+                            <th class="text-right">Tỷ lệ</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -76,38 +93,41 @@
                             <td>{{ name }}</td>
                             <td class="text-right">{{ qty }}</td>
                             <td class="text-right">{{ "{:,.0f}".format(total) }} VNĐ</td>
+                            <td class="text-right">
+                                {{ "{:.1f}%".format((qty / total_qty_all * 100) if total_qty_all else 0) }}
+                            </td>
                         </tr>
                         {% else %}
-                        <tr><td colspan="4" class="text-center text-muted py-3">Không có dữ liệu</td></tr>
+                        <tr><td colspan="5" class="text-center text-muted py-3">Không có dữ liệu</td></tr>
                         {% endfor %}
                         </tbody>
                     </table>
                 </div>
 
                 {% else %}
-                <h5 class="card-title mb-3">Danh sách theo thời gian</h5>
+                <h5 class="card-title mb-3">Doanh thu theo thời gian</h5>
 
                 <form class="mb-3" method="get">
                     <input type="hidden" name="tab" value="time">
                     <div class="form-row">
                         <div class="col-sm-3 mb-2">
-                            <select class="form-control" name="time">
+                            <select class="form-control form-control-sm" name="time">
                                 {% for v, label in [('day', 'Ngày'), ('month', 'Tháng'), ('year', 'Năm')] %}
                                 <option value="{{ v }}" {% if time_unit == v %}selected{% endif %}>{{ label }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-sm-3 mb-2">
-                            <input class="form-control" type="number" name="year" placeholder="Năm" value="{{ year }}">
+                            <input class="form-control form-control-sm" type="number" name="year" placeholder="Năm" value="{{ year }}">
                         </div>
                         <div class="col-sm-3 mb-2">
-                            <select class="form-control" name="sort">
+                            <select class="form-control form-control-sm" name="sort">
                                 <option value="time" {% if sort_by == 'time' %}selected{% endif %}>Theo thời gian</option>
                                 <option value="revenue" {% if sort_by == 'revenue' %}selected{% endif %}>Theo doanh thu</option>
                             </select>
                         </div>
                         <div class="col-sm-3 mb-2">
-                            <select class="form-control" name="order">
+                            <select class="form-control form-control-sm" name="order">
                                 <option value="asc" {% if order == 'asc' %}selected{% endif %}>Tăng dần</option>
                                 <option value="desc" {% if order == 'desc' %}selected{% endif %}>Giảm dần</option>
                             </select>
@@ -159,16 +179,16 @@
                     <div class="d-flex align-items-center">
                         {% if tab == 'dish' %}
                         <select id="chart-metric" class="form-control form-control-sm mr-2" style="width: auto;">
-                            <option value="revenue" {% if sort_by != 'quantity' %}selected{% endif %}>Doanh thu (VNĐ)</option>
-                            <option value="quantity" {% if sort_by == 'quantity' %}selected{% endif %}>Số lượng đã bán</option>
+                            <option value="quantity" {% if sort_by != 'revenue' %}selected{% endif %}>Số lượng đã bán</option>
+                            <option value="revenue" {% if sort_by == 'revenue' %}selected{% endif %}>Doanh thu (VNĐ)</option>
                         </select>
                         {% endif %}
                         <select id="chart-type" class="form-control form-control-sm" style="width: auto;">
-                            <option value="bar" selected>Biểu đồ cột</option>
+                            <option value="pie" {% if tab == 'dish' %}selected{% endif %}>Biểu đồ tròn</option>
+                            <option value="bar" {% if tab == 'time' %}selected{% endif %}>Biểu đồ cột</option>
                             {% if tab == 'time' %}
                             <option value="line">Biểu đồ đường</option>
                             {% endif %}
-                            <option value="pie">Biểu đồ tròn</option>
                         </select>
                     </div>
                 </div>

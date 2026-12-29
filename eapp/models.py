@@ -282,7 +282,9 @@ class Invoice(BaseModel):
     }
 
     def tinh_tong_tien(self, service_fee=0):
-        self.total = sum(ct.total for ct in self.invoice_details) + (service_fee or 0)
+        subtotal = sum(ct.total for ct in self.invoice_details)
+        fee = subtotal * (service_fee or 0) / 100
+        self.total = subtotal + fee
         return self.total
 
     def __str__(self):

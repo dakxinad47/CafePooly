@@ -57,7 +57,7 @@
             <div>Tiền món: <span id="subtotal">0</span> VNĐ</div>
             <div>Tổng số món: <strong id="total-qty">0</strong> / {{ max_quantity }} phần</div>
             <div id="qty-warning" class="text-danger small fw-bold d-none"></div>
-            <div>Phí phục vụ: <span id="fee">{{ "{:,.0f}".format(service_fee) }}</span> VNĐ</div>
+            <div>Phí phục vụ ({{ "{:g}".format(service_fee) }}%): <span id="fee">0</span> VNĐ</div>
             <h5 class="mt-1">Tổng cộng: <span id="total">0</span> VNĐ</h5>
         </div>
 

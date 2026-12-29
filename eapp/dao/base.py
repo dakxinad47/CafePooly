@@ -112,7 +112,7 @@ def filter_goods(kw=None, status=None, threshold=LOW_STOCK_THRESHOLD):
     if status == 'out':
         query = query.filter(Goods.stock_quantity <= 0)
     elif status == 'low':
-        query = query.filter(Goods.stock_quantity <= threshold)
+        query = query.filter(Goods.stock_quantity < threshold)
 
     return query.order_by(Goods.stock_quantity.asc(), Goods.name.asc()).all()
 
@@ -149,7 +149,7 @@ def update_goods_stock(stock_map):
             if goods.stock_quantity != qty:
                 goods.stock_quantity = qty
                 updated += 1
-            if goods.stock_quantity <= LOW_STOCK_THRESHOLD:
+            if goods.stock_quantity < LOW_STOCK_THRESHOLD:
                 low_items.append(goods.name)
 
     return updated, low_items

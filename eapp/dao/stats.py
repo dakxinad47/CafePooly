@@ -19,7 +19,7 @@ def count_dish_by_category():
     return rows
 
 
-def stats_revenue_by_dishes(kw=None, sort_by='revenue', order='desc'):
+def stats_revenue_by_dishes(kw=None, sort_by='quantity', order='desc', month=None, year=None):
     """Thống kê từng món (chỉ tính hóa đơn đã thanh toán): (id, name, total_qty, total_revenue)."""
     total_qty = func.sum(InvoiceDetails.quantity)
     total_revenue = func.sum(InvoiceDetails.total)
@@ -32,13 +32,23 @@ def stats_revenue_by_dishes(kw=None, sort_by='revenue', order='desc'):
     )
     if kw:
         query = query.filter(Dish.name.contains(kw))
+    if month:
+        try:
+            query = query.filter(extract('month', Invoice.date) == int(month))
+        except (TypeError, ValueError):
+            pass
+    if year:
+        try:
+            query = query.filter(extract('year', Invoice.date) == int(year))
+        except (TypeError, ValueError):
+            pass
 
     sort_map = {
         'id': Dish.id,
         'quantity': total_qty,
         'revenue': total_revenue,
     }
-    sort_col = sort_map.get(sort_by, total_revenue)
+    sort_col = sort_map.get(sort_by, total_qty)
     direction = sort_col.asc() if order == 'asc' else sort_col.desc()
 
     return query.group_by(Dish.id, Dish.name).order_by(direction, Dish.id.asc()).all()

@@ -102,8 +102,10 @@ if (box) {
             showQtyWarning('');
         }
 
+        const feeAmount = hasItems ? subtotal * SERVICE_FEE / 100 : 0;
         document.getElementById('subtotal').innerText = fmt(subtotal);
-        document.getElementById('total').innerText = fmt(hasItems ? subtotal + SERVICE_FEE : 0);
+        document.getElementById('fee').innerText = fmt(feeAmount);
+        document.getElementById('total').innerText = fmt(subtotal + feeAmount);
     }
 
     function addDish(d) {
