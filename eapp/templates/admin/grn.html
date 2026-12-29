@@ -1,0 +1,188 @@
+{% extends 'admin/master.html' %}
+
+{% block body %}
+<div class="row mt-2">
+    <!-- BÊN TRÁI: Biểu mẫu ghi nhận phiếu nhập hàng (UC04) -->
+    <div class="col-lg-5 mb-3">
+        <div class="card shadow-sm">
+            <div class="card-header font-weight-bold">Lập phiếu nhập hàng</div>
+            <div class="card-body">
+                <form method="post" id="grn-form">
+                    <div class="form-group">
+                        <label for="grn-date">Ngày nhập</label>
+                        <input type="date" class="form-control" id="grn-date" name="date"
+                               value="{{ today }}" max="{{ today }}" required>
+                    </div>
+
+                    <hr>
+                    <h6>Chọn nguyên liệu</h6>
+                    <div class="form-row">
+                        <div class="col-sm-6 mb-2">
+                            <label class="small mb-1">Nguyên liệu</label>
+                            <select class="form-control form-control-sm" id="goods-select">
+                                <option value="">-- Chọn nguyên liệu --</option>
+                                {% for g in goods_list %}
+                                <option value="{{ g.id }}" data-name="{{ g.name }}" data-unit="{{ g.unit }}">
+                                    {{ g.name }} (tồn: {{ g.stock_quantity }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-3 mb-2">
+                            <label class="small mb-1">Đơn vị</label>
+                            <input type="text" class="form-control form-control-sm" id="goods-unit" readonly placeholder="-">
+                        </div>
+                        <div class="col-sm-3 mb-2">
+                            <label class="small mb-1">Số lượng</label>
+                            <input type="number" min="1" class="form-control form-control-sm" id="goods-qty" placeholder="SL">
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn-outline-primary btn-sm mb-3" id="add-grn-row">
+                        + Thêm dòng
+                    </button>
+
+                    <div id="grn-error" class="alert alert-danger py-2 d-none"></div>
+
+                    <table class="table table-sm table-bordered">
+                        <thead class="thead-light">
+                        <tr>
+                            <th>Nguyên liệu</th>
+                            <th>Đơn vị</th>
+                            <th class="text-right">SL nhập</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody id="grn-body">
+                        <tr id="grn-empty">
+                            <td colspan="4" class="text-center text-muted">Chưa có nguyên liệu nào.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+
+                    <button type="submit" class="btn btn-primary">Xác nhận lưu phiếu</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- BÊN PHẢI: Danh sách phiếu nhập đã ghi nhận -->
+    <div class="col-lg-7 mb-3">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="font-weight-bold">Lịch sử phiếu nhập hàng</span>
+                <span class="badge badge-secondary">{{ grns | length }} phiếu</span>
+            </div>
+            <div class="card-body p-2" style="max-height: 580px; overflow-y: auto;">
+                {% for p in grns %}
+                <div class="card mb-2">
+                    <div class="card-header py-2 d-flex justify-content-between">
+                        <strong>Phiếu #{{ p.id }} — {{ p.date }}</strong>
+                        <small class="text-muted">Người lập: {{ p.staff.name if p.staff else '-' }}</small>
+                    </div>
+                    <div class="card-body p-2">
+                        <table class="table table-sm mb-0">
+                            <thead>
+                            <tr>
+                                <th>Tên nguyên liệu</th>
+                                <th>Đơn vị</th>
+                                <th class="text-right">Số lượng</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for d in p.grn_details %}
+                            <tr>
+                                <td>{{ d.goods.name if d.goods else '-' }}</td>
+                                <td>{{ d.goods.unit if d.goods else '-' }}</td>
+                                <td class="text-right">{{ d.imported_quantity }}</td>
+                            </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted text-center my-3">Chưa có phiếu nhập hàng nào.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const goodsSelect = document.getElementById('goods-select');
+    const unitInput = document.getElementById('goods-unit');
+    const qtyInput = document.getElementById('goods-qty');
+    const bodyEl = document.getElementById('grn-body');
+    const errEl = document.getElementById('grn-error');
+    const formEl = document.getElementById('grn-form');
+    const dateInput = document.getElementById('grn-date');
+
+    function showErr(msg) {
+        if (msg) {
+            errEl.textContent = msg;
+            errEl.classList.remove('d-none');
+        } else {
+            errEl.textContent = '';
+            errEl.classList.add('d-none');
+        }
+    }
+
+    goodsSelect.addEventListener('change', function () {
+        const opt = goodsSelect.options[goodsSelect.selectedIndex];
+        unitInput.value = opt ? (opt.dataset.unit || '') : '';
+        showErr('');
+    });
+
+    document.getElementById('add-grn-row').addEventListener('click', function () {
+        const opt = goodsSelect.options[goodsSelect.selectedIndex];
+        if (!goodsSelect.value) {
+            return showErr('Vui lòng chọn nguyên liệu!');
+        }
+        if (!dateInput.value || dateInput.value > dateInput.max) {
+            return showErr('Ngày nhập không hợp lệ (không được để trống hoặc lớn hơn hôm nay)!');
+        }
+
+        const raw = Number(qtyInput.value);
+        if (!qtyInput.value || !Number.isInteger(raw) || raw <= 0) {
+            return showErr('Số lượng nhập phải là số nguyên lớn hơn 0!');
+        }
+
+        const emptyRow = document.getElementById('grn-empty');
+        if (emptyRow) emptyRow.remove();
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>
+                ${opt.dataset.name}
+                <input type="hidden" name="goods_id[]" value="${goodsSelect.value}">
+            </td>
+            <td>${opt.dataset.unit}</td>
+            <td class="text-right">
+                ${raw}
+                <input type="hidden" name="imported_quantity[]" value="${raw}">
+            </td>
+            <td class="text-center">
+                <button type="button" class="btn btn-danger btn-sm py-0 px-2">&times;</button>
+            </td>
+        `;
+        tr.querySelector('button').onclick = function () {
+            tr.remove();
+            if (bodyEl.querySelectorAll('tr').length === 0) {
+                bodyEl.innerHTML = '<tr id="grn-empty"><td colspan="4" class="text-center text-muted">Chưa có nguyên liệu nào.</td></tr>';
+            }
+        };
+
+        bodyEl.appendChild(tr);
+        qtyInput.value = '';
+        showErr('');
+    });
+
+    formEl.addEventListener('submit', function (e) {
+        if (bodyEl.querySelectorAll('input[name="goods_id[]"]').length === 0) {
+            e.preventDefault();
+            showErr('Phiếu nhập chưa có nguyên liệu nào!');
+        }
+    });
+</script>
+{% endblock %}

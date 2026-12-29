@@ -69,12 +69,69 @@ class DrinkView(DishView):
     column_list = ['id', 'name', 'drink_category', 'price', 'available']
 
 
-class GoodsView(WarehouseModelView):
-    column_list = ['id', 'name', 'unit', 'price', 'stock_quantity']
-    column_searchable_list = ['name']
-    page_size = 10
-    form_excluded_columns = ['food', 'grn_details', 'drink_recipes']
-    form_overrides = {'price': FloatField}
+class GoodsView(AdminBaseView):
+    """Cập nhật tồn kho hàng loạt + cảnh báo nguyên liệu sắp hết (Sequence 3)."""
+    allowed_roles = (Role.MANAGER, Role.WAREHOUSE_STAFF)
+
+    @expose('/', methods=['GET', 'POST'])
+    def index(self):
+        if request.method == 'POST':
+            stock_map = {}
+            for key, value in request.form.items():
+                if key.startswith('stock_'):
+                    stock_map[key.replace('stock_', '', 1)] = value
+
+            try:
+                updated, low_items = dao.update_goods_stock(stock_map)
+                flash(f'Đã cập nhật tồn kho ({updated} nguyên liệu thay đổi).', 'success')
+                if low_items:
+                    flash('Cảnh báo sắp hết hàng: ' + ', '.join(low_items), 'warning')
+                return redirect(url_for('.index', kw=request.args.get('kw', ''), status=request.args.get('status', 'all')))
+            except (LookupError, ValueError) as ex:
+                flash(str(ex), 'danger')
+            except Exception as ex:
+                flash('Cập nhật tồn kho thất bại do: ' + str(ex), 'danger')
+
+        kw = request.args.get('kw', '').strip()
+        status = request.args.get('status', 'all')
+        if status not in ('all', 'low', 'out'):
+            status = 'all'
+
+        all_goods = dao.filter_goods()
+        low_count = sum(1 for g in all_goods if g.stock_quantity <= dao.LOW_STOCK_THRESHOLD)
+        out_count = sum(1 for g in all_goods if g.stock_quantity <= 0)
+
+        return self.render(
+            'admin/goods.html',
+            goods_list=dao.filter_goods(kw=kw or None, status=status),
+            kw=kw,
+            status=status,
+            threshold=dao.LOW_STOCK_THRESHOLD,
+            low_count=low_count,
+            out_count=out_count,
+            is_manager=has_role(Role.MANAGER),
+        )
+
+    @expose('/add', methods=['POST'])
+    def add(self):
+        if not has_role(Role.MANAGER):
+            flash('Chỉ Quản lý mới được thêm nguyên liệu mới!', 'danger')
+            return redirect(url_for('.index'))
+
+        try:
+            dao.add_goods(
+                name=request.form.get('name'),
+                unit=request.form.get('unit'),
+                price=request.form.get('price', 0),
+                stock_quantity=request.form.get('stock_quantity', 0),
+            )
+            flash('Thêm nguyên liệu mới thành công!', 'success')
+        except ValueError as ex:
+            flash(str(ex), 'danger')
+        except Exception as ex:
+            flash('Thêm nguyên liệu thất bại do: ' + str(ex), 'danger')
+
+        return redirect(url_for('.index'))
 
 
 class PolicyView(AdminModelView):
@@ -87,29 +144,33 @@ class PolicyView(AdminModelView):
             raise ValidationError('Số lượng tối đa phải lớn hơn 0!')
 
 
-class GRNView(WarehouseModelView):
-    """Phiếu nhập hàng: 1 phiếu + nhiều dòng nguyên liệu, lưu xong cộng vào tồn kho."""
-    can_edit = False        # phiếu đã lập thì không sửa/xóa, tránh lệch tồn kho
-    can_delete = False
-    column_list = ['id', 'date', 'staff']
-    inline_models = [(GRNDetails, dict(form_columns=['id', 'goods', 'imported_quantity']))]
-    form_excluded_columns = ['staff']
+class GRNView(AdminBaseView):
+    """Ghi nhận phiếu nhập hàng đúng biểu mẫu UC04."""
+    allowed_roles = (Role.MANAGER, Role.WAREHOUSE_STAFF)
 
-    def on_model_change(self, form, model, is_created):
-        if not is_created:
-            return
-        if not model.grn_details:
-            raise ValidationError('Phiếu nhập chưa có nguyên liệu nào!')
-        if model.date and model.date > date.today():
-            raise ValidationError('Ngày nhập không được lớn hơn ngày hiện tại!')
-        for d in model.grn_details:
-            if not d.goods:
-                raise ValidationError('Vui lòng chọn nguyên liệu cho tất cả các dòng!')
-            if not d.imported_quantity or d.imported_quantity <= 0:
-                raise ValidationError('Số lượng nhập phải lớn hơn 0!')
-        for d in model.grn_details:
-            d.goods.stock_quantity = (d.goods.stock_quantity or 0) + d.imported_quantity
-        model.staff_id = current_user.id
+    @expose('/', methods=['GET', 'POST'])
+    def index(self):
+        if request.method == 'POST':
+            receipt_date_str = request.form.get('date', '').strip()
+            goods_ids = request.form.getlist('goods_id[]')
+            quantities = request.form.getlist('imported_quantity[]')
+            items = list(zip(goods_ids, quantities))
+
+            try:
+                grn = dao.create_grn(receipt_date_str, items, current_user.id)
+                flash(f'Ghi nhận phiếu nhập #{grn.id} thành công!', 'success')
+                return redirect(url_for('.index'))
+            except (LookupError, ValueError) as ex:
+                flash(str(ex), 'danger')
+            except Exception as ex:
+                flash('Lưu phiếu nhập thất bại do: ' + str(ex), 'danger')
+
+        return self.render(
+            'admin/grn.html',
+            goods_list=dao.load_goods(),
+            grns=dao.load_grns(),
+            today=date.today().isoformat(),
+        )
 
 
 class AddStaffView(AdminBaseView):
@@ -261,10 +322,11 @@ admin.add_view(FoodView(Food, db.session, name='Món ăn', category='Thực đơ
 admin.add_view(DrinkView(Drink, db.session, name='Đồ uống', category='Thực đơn'))
 admin.add_view(AdminModelView(DrinkCategory, db.session, name='Loại đồ uống', category='Thực đơn'))
 admin.add_view(AdminModelView(DrinkRecipe, db.session, name='Công thức', category='Thực đơn'))
-admin.add_view(GoodsView(Goods, db.session, name='Tồn kho', category='Kho'))
-admin.add_view(GRNView(GoodsReceiptNote, db.session, name='Phiếu nhập hàng', category='Kho'))
+admin.add_view(GoodsView(name='Tồn kho', category='Kho', endpoint='goods'))
+admin.add_view(GRNView(name='Phiếu nhập hàng', category='Kho', endpoint='goodsreceiptnote'))
 admin.add_view(PolicyView(Policy, db.session))
 # BaseView (view thường)
 admin.add_view(AddStaffView(name='Nhân viên', endpoint='add-staff'))
 admin.add_view(StatsView(name='Thống kê - Báo cáo', endpoint='stats'))
 admin.add_view(LogoutView(name='Đăng xuất', endpoint='logout'))
+

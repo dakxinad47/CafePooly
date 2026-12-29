@@ -35,13 +35,20 @@ if (box) {
             const name = document.createElement('td');
             name.textContent = line.name;
 
+            const unitCell = document.createElement('td');
+            unitCell.textContent = line.unit;
+
+            const priceCell = document.createElement('td');
+            priceCell.className = 'text-end';
+            priceCell.textContent = fmt(line.price);
+
             const qtyCell = document.createElement('td');
             const qty = document.createElement('input');
             qty.type = 'number';
             qty.min = 1;
             qty.max = MAX_QUANTITY;
             qty.value = line.quantity;
-            qty.className = 'form-control';
+            qty.className = 'form-control form-control-sm';
             qty.onchange = () => {
                 const raw = Number(qty.value);
                 const otherTotal = getTotalQty() - order[id].quantity;
@@ -62,6 +69,7 @@ if (box) {
             qtyCell.appendChild(qty);
 
             const amount = document.createElement('td');
+            amount.className = 'text-end';
             amount.textContent = fmt(line.price * line.quantity);
 
             const delCell = document.createElement('td');
@@ -75,7 +83,7 @@ if (box) {
             };
             delCell.appendChild(del);
 
-            tr.append(name, qtyCell, amount, delCell);
+            tr.append(name, unitCell, priceCell, qtyCell, amount, delCell);
             body.appendChild(tr);
         }
 
@@ -108,7 +116,12 @@ if (box) {
         if (order[d.id])
             order[d.id].quantity += 1;
         else
-            order[d.id] = {name: d.name, price: parseFloat(d.price), quantity: 1};
+            order[d.id] = {
+                name: d.name,
+                unit: d.unit || 'ly',
+                price: parseFloat(d.price),
+                quantity: 1
+            };
 
         renderOrder();
     }
@@ -155,5 +168,3 @@ if (box) {
 
     renderOrder();
 }
-
-

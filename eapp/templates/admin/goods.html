@@ -1,0 +1,112 @@
+{% extends 'admin/master.html' %}
+
+{% block body %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mt-2 mb-3">
+    <h3 class="mb-0">Quản lý &amp; Cập nhật tồn kho</h3>
+    <div>
+        <span class="badge badge-danger p-2 mr-1">Hết hàng: {{ out_count }}</span>
+        <span class="badge badge-warning p-2">Sắp hết (&le; {{ threshold }}): {{ low_count }}</span>
+    </div>
+</div>
+
+<!-- Thanh tìm kiếm & lọc trạng thái -->
+<form method="get" class="form-inline mb-3">
+    <input type="text" class="form-control form-control-sm mr-2 mb-2" name="kw"
+           value="{{ kw }}" placeholder="Tìm tên nguyên liệu...">
+    <input type="hidden" name="status" value="{{ status }}">
+    <button class="btn btn-primary btn-sm mr-2 mb-2">Tìm</button>
+
+    <div class="btn-group btn-group-sm mb-2">
+        <a href="{{ url_for('.index', kw=kw, status='all') }}"
+           class="btn {{ 'btn-dark' if status == 'all' else 'btn-outline-dark' }}">Tất cả</a>
+        <a href="{{ url_for('.index', kw=kw, status='low') }}"
+           class="btn {{ 'btn-warning' if status == 'low' else 'btn-outline-warning' }}">Sắp hết (&le; {{ threshold
+            }})</a>
+        <a href="{{ url_for('.index', kw=kw, status='out') }}"
+           class="btn {{ 'btn-danger' if status == 'out' else 'btn-outline-danger' }}">Hết hàng (0)</a>
+    </div>
+</form>
+
+<!-- Form cập nhật tồn kho hàng loạt -->
+<form method="post" action="{{ url_for('.index', kw=kw, status=status) }}">
+    <div class="card shadow-sm mb-3">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead class="thead-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Nguyên liệu</th>
+                    <th>Đơn vị</th>
+                    <th class="text-right">Đơn giá</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-right" style="width: 150px;">Tồn thực tế</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for g in goods_list %}
+                <tr class="{{ 'table-danger' if g.stock_quantity <= 0 else ('table-warning' if g.stock_quantity <= threshold else '') }}">
+                    <td class="align-middle">{{ g.id }}</td>
+                    <td class="align-middle font-weight-bold">{{ g.name }}</td>
+                    <td class="align-middle">{{ g.unit }}</td>
+                    <td class="align-middle text-right">{{ "{:,.0f}".format(g.price or 0) }} VNĐ</td>
+                    <td class="align-middle text-center">
+                        {% if g.stock_quantity <= 0 %}
+                        <span class="badge badge-danger">Hết hàng</span>
+                        {% elif g.stock_quantity <= threshold %}
+                        <span class="badge badge-warning">Sắp hết</span>
+                        {% else %}
+                        <span class="badge badge-success">Đủ hàng</span>
+                        {% endif %}
+                    </td>
+                    <td class="align-middle">
+                        <input type="number" min="0" step="1" class="form-control form-control-sm text-right"
+                               name="stock_{{ g.id }}" value="{{ g.stock_quantity }}" required>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-3">Không có nguyên liệu phù hợp.</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if goods_list %}
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <small class="text-muted">Nhập số lượng kiểm kê thực tế rồi bấm lưu một lần cho tất cả dòng.</small>
+            <button type="submit" class="btn btn-primary">Lưu cập nhật tồn kho</button>
+        </div>
+        {% endif %}
+    </div>
+</form>
+
+{% if is_manager %}
+<!-- Chỉ Quản lý thấy form thêm nguyên liệu mới -->
+<div class="card shadow-sm">
+    <div class="card-header font-weight-bold">Thêm nguyên liệu mới (Quản lý)</div>
+    <div class="card-body">
+        <form method="post" action="{{ url_for('.add') }}" class="form-row">
+            <div class="col-md-4 mb-2">
+                <input type="text" class="form-control form-control-sm" name="name" placeholder="Tên nguyên liệu"
+                       required>
+            </div>
+            <div class="col-md-2 mb-2">
+                <input type="text" class="form-control form-control-sm" name="unit" placeholder="Đơn vị (kg, lít...)"
+                       required>
+            </div>
+            <div class="col-md-2 mb-2">
+                <input type="number" min="0" step="100" class="form-control form-control-sm" name="price"
+                       placeholder="Đơn giá" value="0">
+            </div>
+            <div class="col-md-2 mb-2">
+                <input type="number" min="0" step="1" class="form-control form-control-sm" name="stock_quantity"
+                       placeholder="Tồn ban đầu" value="0">
+            </div>
+            <div class="col-md-2 mb-2">
+                <button type="submit" class="btn btn-success btn-sm btn-block">+ Thêm</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
