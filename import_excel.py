@@ -1,8 +1,7 @@
-import hashlib
 from datetime import date, datetime
 import openpyxl
 
-from eapp import app, db
+from eapp import app, db, dao
 from eapp.models import (
     Cashier,
     Customer,
@@ -52,10 +51,6 @@ def parse_date(d):
     return date.fromisoformat(str(d).strip())
 
 
-def hash_pw(pw):
-    return hashlib.md5(str(pw).strip().encode('utf-8')).hexdigest()
-
-
 ROLE_CLS = {
     'Manager': Manager,
     'Cashier': Cashier,
@@ -71,13 +66,13 @@ with app.app_context():
 
     staff = {}
     for role, u, n, p, a in rows('staff'):
-        staff[u] = ROLE_CLS[role](username=u, name=n, password=hash_pw(p), avatar=a)
+        staff[u] = ROLE_CLS[role](username=u, name=n, password=dao.hash_password(str(p)), avatar=a)
         db.session.add(staff[u])
 
     cust = {}
     for u, n, p, a, ph in rows('customer'):
         phone = strip_text(ph)
-        cust[phone] = Customer(username=u, name=n, password=hash_pw(p), address=a, phone=phone)
+        cust[phone] = Customer(username=u, name=n, password=dao.hash_password(str(p)), address=a, phone=phone)
         db.session.add(cust[phone])
 
     cat = {n: DrinkCategory(name=n) for (n,) in rows('drink_category')}

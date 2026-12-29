@@ -26,7 +26,7 @@
                 <li class="nav-item">
                     <a class="nav-link text-warning" href="{{ home_url(current_user) }}">
                         {% if current_user.avatar is defined and current_user.avatar %}
-                        <img src="{{ current_user.avatar }}" width="30" class="rounded-circle"/>
+                                                <img src="{{ current_user.avatar }}" width="30" height="30" class="rounded-circle" style="object-fit: cover;"/>
                         {% endif %}
                         Chào {{ current_user.name }}
                     </a>
@@ -45,7 +45,7 @@
                 </li>
                 {% else %}
                 <li class="nav-item">
-                    <a class="nav-link" href="/login?next=/">&#129429;Đăng Nhập</a>
+                                        <a class="nav-link" href="/login">&#129429;Đăng Nhập</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="/register">&#128005;Đăng Ký</a>

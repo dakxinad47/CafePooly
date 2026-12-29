@@ -100,8 +100,9 @@
                     {% else %}<span class="badge bg-warning text-dark">Chưa giao</span>{% endif %}
                 </td>
                 <td>
-                    {% if not o.shipped %}
-                    <button type="button" class="btn btn-sm btn-primary" onclick="markShipped({{ o.id }})">Đã giao</button>
+                    {% if o.paid and not o.shipped %}
+                    <button type="button" class="btn btn-sm btn-primary" onclick="markShipped({{ o.id }})">Đã giao
+                    </button>
                     {% endif %}
                 </td>
             </tr>

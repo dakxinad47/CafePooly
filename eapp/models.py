@@ -324,16 +324,3 @@ class InvoiceDetails(BaseModel):
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
-
-        # c1 =DrinkCategory(name='Cà Phê')
-        # c2 =DrinkCategory(name='Trà')
-        # c3 =DrinkCategory(name='Sinh Tố')
-        # c4 =DrinkCategory(name='Nước Ép')
-        # c5 =DrinkCategory(name='Coke')
-        # db.session.add_all([c1,c2,c3,c4,c5])
-        # db.session.commit()
-
-        # d = Drink(name="Sữa Đá", price=25000,
-        #          image="gdgd", available=1,drink_category_id=1)
-        # db.session.add(d)
-        # db.session.commit()

@@ -1,15 +1,17 @@
 from flask import render_template, request, session
 
 from eapp import app, dao, utils
-from eapp.decorators import handle_api_errors
+from eapp.decorators import customer_required, handle_api_errors
 
 
 @app.route('/cart')
+@customer_required
 def cart_view():
     return render_template('cart.html')
 
 
 @app.route('/api/carts', methods=['POST'])
+@customer_required
 @handle_api_errors
 def add_to_cart():
     cart = session.get('cart')
@@ -43,6 +45,7 @@ def add_to_cart():
 
 
 @app.route('/api/cart/<dish_id>', methods=['PUT'])
+@customer_required
 @handle_api_errors
 def update_cart(dish_id):
     cart = session.get('cart')
@@ -70,6 +73,7 @@ def update_cart(dish_id):
 
 
 @app.route('/api/cart/<dish_id>', methods=['DELETE'])
+@customer_required
 @handle_api_errors
 def delete_cart(dish_id):
     cart = session.get('cart')

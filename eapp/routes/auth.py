@@ -40,23 +40,30 @@ def register_view():
 def register_process():
     """Trang đăng ký công khai — chỉ tạo tài khoản Khách hàng.
     Tạo tài khoản nhân viên do Manager thực hiện riêng ở /admin/add-staff."""
-    password = request.form.get('password')
-    confirm = request.form.get('confirm')
-    username = request.form.get('username')
-    phone = request.form.get('phone')
+    username = request.form.get('username', '').strip()
+    name = request.form.get('name', '').strip()
+    password = request.form.get('password', '').strip()
+    confirm = request.form.get('confirm', '').strip()
+    address = request.form.get('address', '').strip()
+    phone = request.form.get('phone', '').strip()
 
-    if not password or not confirm or password != confirm:
+    if not username or not name or not password or not phone:
+        flash('Vui lòng nhập đầy đủ họ tên, tên đăng nhập, mật khẩu và số điện thoại!', 'danger')
+    elif not confirm or password != confirm:
         flash('Mật khẩu không khớp!', 'danger')
     elif dao.check_existing_username(username):
         flash(f'Username "{username}" đã tồn tại!', 'danger')
     elif dao.check_existing_phone(phone):
         flash(f'Số điện thoại "{phone}" đã được đăng ký!', 'danger')
     else:
-        data = request.form.to_dict()
-        del data['confirm']
-
         try:
-            dao.add_customer(**data)
+            dao.add_customer(
+                username=username,
+                name=name,
+                password=password,
+                address=address,
+                phone=phone,
+            )
             return redirect('/login')
         except Exception as ex:
             flash('Đăng ký thất bại do: ' + str(ex), 'danger')

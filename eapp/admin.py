@@ -113,7 +113,7 @@ class GRNView(WarehouseModelView):
 
 
 class AddStaffView(AdminBaseView):
-    """Quản lý nhân viên: xem danh sách, tìm kiếm, thêm, sửa, xóa (chỉ Manager)."""
+    """Quản lý nhân viên: xem danh sách, tìm kiếm, thêm, sửa(chỉ Manager)."""
 
     @expose('/', methods=['GET', 'POST'])
     def index(self):
@@ -265,6 +265,6 @@ admin.add_view(GoodsView(Goods, db.session, name='Tồn kho', category='Kho'))
 admin.add_view(GRNView(GoodsReceiptNote, db.session, name='Phiếu nhập hàng', category='Kho'))
 admin.add_view(PolicyView(Policy, db.session))
 # BaseView (view thường)
-admin.add_view(AddStaffView(name='Thêm nhân viên', endpoint='add-staff'))
+admin.add_view(AddStaffView(name='Nhân viên', endpoint='add-staff'))
 admin.add_view(StatsView(name='Thống kê - Báo cáo', endpoint='stats'))
 admin.add_view(LogoutView(name='Đăng xuất', endpoint='logout'))

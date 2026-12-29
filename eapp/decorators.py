@@ -4,7 +4,7 @@ from flask import current_app, redirect, request, url_for
 from flask_login import current_user
 
 from eapp.dao.base import SYSTEM_ERROR_MSG
-from eapp.models import Role
+from eapp.models import Role, Customer
 
 # Trang chủ của từng vai trò sau khi đăng nhập (khách hàng về '/')
 ROLE_HOME = {
@@ -40,6 +40,22 @@ def role_required(*roles):
             return f(*args, **kwargs)
         return wrapper
     return decorator
+
+
+def customer_required(f):
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        is_api = '/api/' in request.path
+        if not current_user.is_authenticated:
+            if is_api:
+                return {'status': 401, 'err_msg': 'Vui lòng đăng nhập!'}, 401
+            return redirect(url_for('login_view', next=request.path))
+        if not isinstance(current_user._get_current_object(), Customer):
+            if is_api:
+                return {'status': 403, 'err_msg': 'Chỉ dành cho khách hàng!'}, 403
+            return 'Chỉ dành cho khách hàng!', 403
+        return f(*args, **kwargs)
+    return wrapper
 
 
 def handle_api_errors(f):

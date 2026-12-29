@@ -27,7 +27,6 @@ def my_invoices():
     return render_template(
         'service/invoices.html',
         invoices=dao.load_my_offline_invoices(),
-        online_invoices=dao.load_online_invoices(),
     )
 
 

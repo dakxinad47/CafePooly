@@ -39,57 +39,6 @@
 {% else %}
 <p class="alert alert-warning">Bạn chưa lập hóa đơn nào.</p>
 {% endif %}
-
-<hr class="my-4">
-
-<h3>Đơn hàng online (đánh dấu đã giao)</h3>
-
-{% if online_invoices %}
-<table class="table table-striped align-middle">
-    <thead>
-    <tr>
-        <th>Mã</th>
-        <th>Ngày</th>
-        <th>Khách hàng</th>
-        <th>Tổng tiền</th>
-        <th>Thanh toán</th>
-        <th>Giao hàng</th>
-        <th></th>
-    </tr>
-    </thead>
-    <tbody>
-    {% for o in online_invoices %}
-    <tr id="online-{{ o.id }}">
-        <td>#{{ o.id }}</td>
-        <td>{{ o.date }}</td>
-        <td>{{ o.customer.name if o.customer else '-' }} ({{ o.customer.phone if o.customer else '' }})</td>
-        <td>{{ "{:,.0f}".format(o.total) }} VNĐ</td>
-        <td>
-            {% if o.paid %}<span class="badge bg-success">Đã thanh toán</span>
-            {% else %}<span class="badge bg-secondary">Chưa thanh toán</span>{% endif %}
-        </td>
-        <td class="ship-status">
-            {% if o.shipped %}<span class="badge bg-success">Đã giao</span>
-            {% else %}<span class="badge bg-warning text-dark">Chưa giao</span>{% endif %}
-        </td>
-        <td>
-            {% if not o.shipped %}
-            {% if o.paid %}
-            <button type="button" class="btn btn-sm btn-primary" onclick="markShipped({{ o.id }})">
-                Đánh dấu đã giao
-            </button>
-            {% else %}
-            <span class="text-muted small">Chờ thanh toán</span>
-            {% endif %}
-            {% endif %}
-        </td>
-    </tr>
-    {% endfor %}
-    </tbody>
-</table>
-{% else %}
-<p class="alert alert-warning">Chưa có đơn hàng online nào.</p>
-{% endif %}
 {% endblock %}
 
 {% block scripts %}
