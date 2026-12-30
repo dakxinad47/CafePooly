@@ -78,7 +78,7 @@ def add_online_invoice(cart):
         invoice = OnlineInvoice(customer_id=current_user.id, paid=False, shipped=False)
         db.session.add(invoice)
         _build_invoice_details(invoice, list(cart.values()))
-        invoice.tinh_tong_tien(service_fee=0)
+        invoice.calculate_total(service_fee=0)
 
     return invoice
 
@@ -133,7 +133,7 @@ def add_offline_invoice(items):
         invoice = OfflineInvoice(staff_id=current_user.id, paid=False)
         db.session.add(invoice)
         _build_invoice_details(invoice, items)
-        invoice.tinh_tong_tien(service_fee=get_service_fee())
+        invoice.calculate_total(service_fee=get_service_fee())
 
     return invoice
 
@@ -195,7 +195,7 @@ def pay_offline_invoice(invoice_id, cash_received):
         raise ValueError(f'Tiền khách đưa chưa đủ! Cần ít nhất {invoice.total:,.0f} VNĐ.')
 
     with transaction():
-        change = invoice.tinh_tien_thua(cash)
-        cashier.xu_ly_thanh_toan(invoice)
+        change = invoice.calculate_change(cash)
+        invoice.paid = True
 
     return invoice, change

@@ -17,17 +17,13 @@ class BaseModel(db.Model):
 
 class User:
     """
-    <<interface>> User — không map vào bảng DB, chỉ khai báo "hợp đồng"
-    mà Staff / Customer phải hiện thực (thực hiện qua đa kế thừa).
+    <<interface>> User — không map vào bảng DB. Giữ làm marker interface khớp
+    với <<interface>> NguoiDung trên class diagram (Staff/Customer đều kế
+    thừa để thể hiện "đều là một loại người dùng của hệ thống"). Hành vi cụ
+    thể (đăng nhập, tìm món...) đã chuyển xuống tầng eapp/dao/ theo kiến trúc
+    của dự án — model chỉ giữ cấu trúc dữ liệu.
     """
-
-    def dang_nhap(self):
-        pass
-
-    def tim_mon(self, tu_khoa=None):
-        if tu_khoa:
-            return Dish.query.filter(Dish.name.contains(tu_khoa)).all()
-        return Dish.query.all()
+    pass
 
 
 # ==================== ENUM ====================
@@ -74,38 +70,17 @@ class Staff(BaseModel, UserMixin, User):
 class Cashier(Staff):
     __mapper_args__ = {'polymorphic_identity': Role.CASHIER}
 
-    def xu_ly_thanh_toan(self, invoice):
-        invoice.paid = True
-
 
 class ServiceStaff(Staff):
     __mapper_args__ = {'polymorphic_identity': Role.SERVICE_STAFF}
-
-    def lap_hoa_don(self):
-        pass
 
 
 class WarehouseStaff(Staff):
     __mapper_args__ = {'polymorphic_identity': Role.WAREHOUSE_STAFF}
 
-    def cap_nhat_ton_kho(self):
-        pass
-
-    def ghi_nhan_pnh(self):
-        pass
-
 
 class Manager(Staff):
     __mapper_args__ = {'polymorphic_identity': Role.MANAGER}
-
-    def thong_ke_doanh_thu(self):
-        pass
-
-    def cap_nhat_qui_dinh(self):
-        pass
-
-    def quan_ly_thuc_don(self):
-        pass
 
 
 # ==================== CUSTOMER ====================
@@ -281,7 +256,7 @@ class Invoice(BaseModel):
         'polymorphic_identity': None,  # Invoice là lớp trừu tượng, chỉ Offline/Online được tạo thực tế
     }
 
-    def tinh_tong_tien(self, service_fee=0):
+    def calculate_total(self, service_fee=0):
         subtotal = sum(ct.total for ct in self.invoice_details)
         fee = subtotal * (service_fee or 0) / 100
         self.total = subtotal + fee
@@ -299,8 +274,8 @@ class OfflineInvoice(Invoice):
     id = Column(Integer, ForeignKey('invoice.id'), primary_key=True)
     staff_id = Column(Integer, ForeignKey('staff.id'), nullable=False)
 
-    def tinh_tien_thua(self, tien_nhap):
-        return tien_nhap - self.total
+    def calculate_change(self, cash_received):
+        return cash_received - self.total
 
 
 class OnlineInvoice(Invoice):

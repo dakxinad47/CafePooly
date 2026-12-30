@@ -137,7 +137,7 @@ with app.app_context():
     # kiểm tra chéo tổng tiền từng hóa đơn
     for c, i in inv.items():
         if i.invoice_details:
-            assert i.total == i.tinh_tong_tien(), c
+            assert i.total == i.calculate_total(), c
 
     print({
         m.__name__: m.query.count()

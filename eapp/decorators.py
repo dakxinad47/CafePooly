@@ -22,6 +22,7 @@ def home_url(user):
 def role_required(*roles):
     """Chỉ cho các vai trò trong `roles` vào. Khách (Customer) không có thuộc tính role nên luôn bị chặn.
     Đường dẫn có /api/ trả JSON thay vì chuyển hướng, để JavaScript đọc được thông báo."""
+
     def decorator(f):
         @wraps(f)
         def wrapper(*args, **kwargs):
@@ -38,7 +39,9 @@ def role_required(*roles):
                 return 'Bạn không có quyền truy cập trang này!', 403
 
             return f(*args, **kwargs)
+
         return wrapper
+
     return decorator
 
 
@@ -55,11 +58,13 @@ def customer_required(f):
                 return {'status': 403, 'err_msg': 'Chỉ dành cho khách hàng!'}, 403
             return 'Chỉ dành cho khách hàng!', 403
         return f(*args, **kwargs)
+
     return wrapper
 
 
 def handle_api_errors(f):
     """Bắt lỗi cho API JSON: LookupError -> 404, ValueError -> 400, lỗi khác -> 500 kèm ghi log."""
+
     @wraps(f)
     def wrapper(*args, **kwargs):
         try:
@@ -71,4 +76,5 @@ def handle_api_errors(f):
         except Exception:
             current_app.logger.exception('Lỗi hệ thống tại %s', request.path)
             return {'status': 500, 'err_msg': SYSTEM_ERROR_MSG}, 500
+
     return wrapper
