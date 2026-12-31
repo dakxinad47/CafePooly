@@ -5,6 +5,50 @@
 {% block content %}
 <h1 class="text-center my-3">Đơn Hàng Của Tôi</h1>
 
+{% if expired_notice %}
+<div class="alert alert-danger">
+    Đơn hàng chờ thanh toán trước đó đã quá hạn 5 phút và đã bị hủy (không lưu vào hệ thống).
+</div>
+{% endif %}
+
+{% if pending_order %}
+<div class="card border-warning mb-4">
+    <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+        <strong>Đơn chờ thanh toán (tạm thời — chưa lưu vào hệ thống)</strong>
+        <span class="badge bg-danger">
+            Còn lại:
+            <span id="pending-countdown" data-remaining="{{ pending_order.remaining_seconds }}">--:--</span>
+        </span>
+    </div>
+    <div class="card-body">
+        <p class="text-muted small mb-2">
+            Vui lòng thanh toán trước khi hết thời gian. Nếu quá 5 phút, đơn này sẽ tự động bị hủy và không được ghi nhận vào hệ thống.
+        </p>
+        <ul class="mb-3">
+            {% for item in pending_order['items'].values() %}
+            <li>
+                {{ item.name }} &times; {{ item.quantity }}
+                — <strong>{{ "{:,.0f}".format(item.line_total) }} VNĐ</strong>
+            </li>
+            {% endfor %}
+        </ul>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h5 class="mb-0">Tổng cộng: {{ "{:,.0f}".format(pending_order.total) }} VNĐ</h5>
+            <div>
+                <button type="button" class="btn btn-outline-danger me-2" id="cancel-pending-btn"
+                        onclick="cancelPendingOrder(true)">
+                    Hủy đơn
+                </button>
+                <button type="button" class="btn btn-warning" id="pay-pending-btn"
+                        onclick="payPendingOrder()">
+                    Thanh toán online
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 {% if orders %}
 {% for o in orders %}
 <div class="card mb-3">
@@ -46,9 +90,9 @@
     </div>
 </div>
 {% endfor %}
-{% else %}
+{% elif not pending_order %}
 <div class="alert alert-warning mt-2">
-        Bạn chưa có đơn hàng nào. <a href="/menu">Xem thực đơn</a> để đặt món!
+    Bạn chưa có đơn hàng nào. <a href="/menu">Xem thực đơn</a> để đặt món!
 </div>
 {% endif %}
 {% endblock %}

@@ -64,8 +64,8 @@ def _build_invoice_details(invoice, items):
 
 
 # ===== Hóa đơn online (Khách hàng) =====
-def add_online_invoice(cart):
-    """Tạo hóa đơn online (chưa thanh toán, chưa giao) từ giỏ hàng trong session.
+def add_online_invoice(cart, paid=False):
+    """Tạo hóa đơn online từ giỏ hàng/đơn chờ trong session.
     Không áp phí phục vụ (Policy.service_fee chỉ áp cho hóa đơn offline)."""
     if not current_user.is_authenticated:
         raise ValueError('Vui lòng đăng nhập để đặt hàng!')
@@ -75,7 +75,7 @@ def add_online_invoice(cart):
         raise ValueError('Giỏ hàng đang trống!')
 
     with transaction():
-        invoice = OnlineInvoice(customer_id=current_user.id, paid=False, shipped=False)
+        invoice = OnlineInvoice(customer_id=current_user.id, paid=bool(paid), shipped=False)
         db.session.add(invoice)
         _build_invoice_details(invoice, list(cart.values()))
         invoice.calculate_total(service_fee=0)
@@ -108,7 +108,7 @@ def pay_online_invoice(invoice_id):
 
 
 def mark_online_invoice_shipped(invoice_id):
-    """Nhân viên phục vụ đánh dấu đơn online đã giao (bắt buộc đã thanh toán trước)."""
+    """Thu ngân đánh dấu đơn online đã giao (bắt buộc đã thanh toán trước)."""
     invoice = db.session.get(OnlineInvoice, int(invoice_id))
     if not invoice:
         raise LookupError('Không tìm thấy đơn hàng online!')
