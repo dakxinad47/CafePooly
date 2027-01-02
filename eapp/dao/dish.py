@@ -32,12 +32,12 @@ def filter_dish(kw=None, cate_id=None, dish_type=None, available_only=False):
     return query
 
 
-def load_dish(kw=None, cate_id=None, page=1, dish_type=None):
+def load_dish(kw=None, cate_id=None, page=1, dish_type=None, available_only=True):
     page = max(1, int(page))
     page_size = app.config["PAGE_SIZE"]
     start = (page - 1) * page_size
 
-    return (filter_dish(kw, cate_id, dish_type)
+    return (filter_dish(kw, cate_id, dish_type, available_only=available_only)
             .order_by(Dish.id)
             .slice(start, start + page_size)
             .all())
@@ -50,8 +50,8 @@ def load_available_dishes(kw=None, cate_id=None, dish_type=None):
             .all())
 
 
-def count_dish(kw=None, cate_id=None, dish_type=None):
-    return filter_dish(kw, cate_id, dish_type).count()
+def count_dish(kw=None, cate_id=None, dish_type=None, available_only=True):
+    return filter_dish(kw, cate_id, dish_type, available_only=available_only).count()
 
 
 def get_dish_by_id(dish_id):

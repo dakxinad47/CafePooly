@@ -54,6 +54,8 @@ class AdminBaseView(RoleMixin, BaseView):
 class DishView(AdminModelView):
     column_searchable_list = ['name']
     column_filters = ['name', 'price']
+    column_editable_list = ['available']
+    can_delete = False
     can_export = True
     edit_modal = True
     page_size = 10
@@ -123,8 +125,8 @@ class GoodsView(AdminBaseView):
             dao.add_goods(
                 name=request.form.get('name'),
                 unit=request.form.get('unit'),
-                price=request.form.get('price', 0),
-                stock_quantity=request.form.get('stock_quantity', 0),
+                price=request.form.get('price') or 0,
+                stock_quantity=request.form.get('stock_quantity') or 0,
             )
             flash('Thêm nguyên liệu mới thành công!', 'success')
         except ValueError as ex:
